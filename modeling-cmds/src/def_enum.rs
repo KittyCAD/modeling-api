@@ -20,7 +20,7 @@ define_modeling_cmd_enum! {
         use crate::shared::MirrorAcross;
 
         use crate::{
-            format::{OutputFormat2d, OutputFormat3d},
+            format::{Export3dFormat, OutputFormat2d, OutputFormat3d},
             id::ModelingCmdId,
             length_unit::LengthUnit,
             kcl_project::KclProject,
@@ -693,8 +693,9 @@ define_modeling_cmd_enum! {
             #[builder(default)]
             pub entity_ids: Vec<Uuid>,
             /// The file format to export to.
-            pub format: OutputFormat3d,
-            /// KCL source to embed in formats that support source metadata.
+            #[builder(into)]
+            pub format: Export3dFormat,
+            /// KCL source to embed or use for native exports. Required for native KCL formats.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub kcl_source: Option<KclProject>,
             /// Optional compression for the binary response. Defaults to uncompressed.
