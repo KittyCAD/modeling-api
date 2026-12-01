@@ -1873,6 +1873,27 @@
           "request_id"
         ]
       },
+      "Export3dFormat": {
+        "description": "Formats accepted by the `Export3d` modeling command.",
+        "anyOf": [
+          {
+            "description": "Export the current scene using the geometry engine.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputFormat3d"
+              }
+            ]
+          },
+          {
+            "description": "Export a KCL project using a native CAD provider.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KclExportFormat"
+              }
+            ]
+          }
+        ]
+      },
       "ExtrudeMethod": {
         "description": "Extrusion method determining if the extrusion will be part of the existing object or an entirely new object.",
         "oneOf": [
@@ -2705,6 +2726,35 @@
               "coords",
               "type",
               "units"
+            ]
+          }
+        ]
+      },
+      "KclExportFormat": {
+        "description": "Native formats exported from KCL source.",
+        "oneOf": [
+          {
+            "description": "SolidWorks part (`.sldprt`). Requires `Export3d.kcl_source`.",
+            "type": "object",
+            "properties": {
+              "default_length_unit": {
+                "nullable": true,
+                "description": "Fallback unit for source without an explicit default length unit.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UnitLength"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sldprt"
+                ]
+              }
+            },
+            "required": [
+              "type"
             ]
           }
         ]
@@ -4272,13 +4322,13 @@
                 "description": "The file format to export to.",
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/OutputFormat3d"
+                    "$ref": "#/components/schemas/Export3dFormat"
                   }
                 ]
               },
               "kcl_source": {
                 "nullable": true,
-                "description": "KCL source to embed in formats that support source metadata.",
+                "description": "KCL source to embed or use for native exports. Required for native KCL formats.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/KclProject"
