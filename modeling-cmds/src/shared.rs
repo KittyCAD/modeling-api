@@ -501,7 +501,7 @@ pub struct AnnotationMbdBasicDimension {
     /// The tolerance of the dimension
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
-    ///If provided, all content within the basic dimension is overriden by the given text.
+    ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
 }
