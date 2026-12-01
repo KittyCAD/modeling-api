@@ -2833,7 +2833,7 @@ dependencies = [
 
 [[package]]
 name = "kittycad-modeling-cmds"
-version = "0.2.266"
+version = "0.2.267"
 dependencies = [
  "anyhow",
  "arbitrary",
