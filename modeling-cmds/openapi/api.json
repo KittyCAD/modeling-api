@@ -40,7 +40,7 @@
   "components": {
     "schemas": {
       "AnchorCreateParams": {
-        "description": "How to two bodies in an assembly.",
+        "description": "Parameters for deriving and adjusting an anchor frame from part geometry.",
         "type": "object",
         "properties": {
           "location": {
@@ -74,15 +74,17 @@
         ]
       },
       "AnchorOrientation": {
+        "description": "The direction used to orient an anchor on part geometry.",
         "oneOf": [
           {
-            "description": "The face might not be planar. If not planar, samples face normal at the closest point on face to AnchorLocation.",
+            "description": "Use the face normal at the point on the face closest to the anchor location.",
             "type": "object",
             "properties": {
               "face_normal": {
                 "type": "object",
                 "properties": {
                   "entity_id": {
+                    "description": "The face that supplies the normal.",
                     "type": "string",
                     "format": "uuid"
                   }
@@ -98,14 +100,19 @@
             "additionalProperties": false
           },
           {
-            "description": "The edge might not be straight. If not straight, samples edge normal at the closest point on edge to AnchorLocation.",
+            "description": "Use the edge direction at the point on the edge closest to the anchor location.",
             "type": "object",
             "properties": {
               "edge_direction": {
                 "type": "object",
                 "properties": {
                   "which_edge": {
-                    "$ref": "#/components/schemas/WhichEdge"
+                    "description": "The edge that supplies the direction.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/WhichEdge"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -121,9 +128,10 @@
         ]
       },
       "AnchorTransform": {
+        "description": "An operation applied to an anchor frame in its local coordinates.",
         "oneOf": [
           {
-            "description": "Flip the Z axis, from positive to negative.",
+            "description": "Reverse the direction of the anchor's local Z axis.",
             "type": "object",
             "properties": {
               "flip_z": {
@@ -136,13 +144,14 @@
             "additionalProperties": false
           },
           {
-            "description": "Rotate the other two axes about X.",
+            "description": "Rotate about the anchor's local X axis.",
             "type": "object",
             "properties": {
               "rotate_about_x": {
                 "type": "object",
                 "properties": {
                   "degrees": {
+                    "description": "The rotation angle in degrees.",
                     "type": "number",
                     "format": "double"
                   }
@@ -158,13 +167,14 @@
             "additionalProperties": false
           },
           {
-            "description": "Rotate the other two axes about Y.",
+            "description": "Rotate about the anchor's local Y axis.",
             "type": "object",
             "properties": {
               "rotate_about_y": {
                 "type": "object",
                 "properties": {
                   "degrees": {
+                    "description": "The rotation angle in degrees.",
                     "type": "number",
                     "format": "double"
                   }
@@ -180,13 +190,14 @@
             "additionalProperties": false
           },
           {
-            "description": "Rotate the other two axes about Z.",
+            "description": "Rotate about the anchor's local Z axis.",
             "type": "object",
             "properties": {
               "rotate_about_z": {
                 "type": "object",
                 "properties": {
                   "degrees": {
+                    "description": "The rotation angle in degrees.",
                     "type": "number",
                     "format": "double"
                   }
@@ -209,7 +220,12 @@
                 "type": "object",
                 "properties": {
                   "vector": {
-                    "$ref": "#/components/schemas/Point3d"
+                    "description": "The displacement along the anchor's local axes.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Point3d"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -952,6 +968,54 @@
               "t3d"
             ]
           }
+        ]
+      },
+      "AssemblyComponentPlacement": {
+        "description": "The placement of an item in an assembly. This is in the coordinate system of the assembly's parent. Translation should be applied before rotation.\n\nThis type describes both initial placements and the results of a solved assembly.",
+        "type": "object",
+        "properties": {
+          "rotate_by": {
+            "description": "How to rotate the item. Applied after rotation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Rotation"
+              }
+            ]
+          },
+          "translate_by": {
+            "description": "How to translate the item. Applied before rotation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rotate_by",
+          "translate_by"
+        ]
+      },
+      "AssemblyPose": {
+        "description": "A set of starting placements for one solve of an assembly definition.",
+        "type": "object",
+        "properties": {
+          "placements": {
+            "description": "The starting placements of immediate children, keyed by their instance IDs.",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AssemblyComponentPlacement"
+            }
+          },
+          "pose_id": {
+            "description": "The client-assigned ID of the pose within the assembly definition.",
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "placements",
+          "pose_id"
         ]
       },
       "Axis": {
@@ -3092,34 +3156,53 @@
         "format": "double"
       },
       "Mate": {
-        "description": "How to two bodies in an assembly.",
+        "description": "A constraint between two anchors in an assembly definition.",
         "type": "object",
         "properties": {
-          "anchor_ids": {
-            "description": "Which two anchors are being constrained",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "data": {
+          "mate_type": {
             "description": "How to constrain the two anchors.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MateData"
+                "$ref": "#/components/schemas/MateType"
               }
             ]
+          },
+          "targets": {
+            "description": "Which two anchors are being constrained.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MateTarget"
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         },
         "required": [
-          "anchor_ids",
-          "data"
+          "mate_type",
+          "targets"
         ]
       },
-      "MateData": {
+      "MateTarget": {
+        "description": "An anchor on one of the part instances constrained by a mate.",
+        "type": "object",
+        "properties": {
+          "anchor_id": {
+            "description": "Which anchor on that part is being mated?",
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_instance_id": {
+            "description": "Which part is being mated?",
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "anchor_id",
+          "part_instance_id"
+        ]
+      },
+      "MateType": {
         "description": "How to constrain bodies in an assembly.",
         "oneOf": [
           {
@@ -9136,22 +9219,7 @@
             ]
           },
           {
-            "description": "Create a new assembly",
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "assembly_create"
-                ]
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          {
-            "description": "Create an anchor.",
+            "description": "Create an anchor. Its ID is the ID of this command.",
             "type": "object",
             "properties": {
               "params": {
@@ -9175,20 +9243,18 @@
             ]
           },
           {
-            "description": "Add constraints to an assembly and solve it.",
+            "description": "Solve an assembly definition from a selected pose and create an assembly instance. The new instance's ID is the ID of this command.",
             "type": "object",
             "properties": {
-              "assembly_id": {
-                "description": "Which assembly to modify.",
+              "assembly_definition_id": {
+                "description": "The assembly definition to solve.",
                 "type": "string",
                 "format": "uuid"
               },
-              "constraints": {
-                "description": "Which constraints to apply.",
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Mate"
-                }
+              "pose_id": {
+                "description": "The starting pose in that definition.",
+                "type": "string",
+                "format": "uuid"
               },
               "type": {
                 "type": "string",
@@ -9198,8 +9264,91 @@
               }
             },
             "required": [
-              "assembly_id",
-              "constraints",
+              "assembly_definition_id",
+              "pose_id",
+              "type"
+            ]
+          },
+          {
+            "description": "Define a part. Its ID is the ID of this command.",
+            "type": "object",
+            "properties": {
+              "body_id": {
+                "description": "Geometric body that will be used for the part. Currently this removes the body from the 3D scene and moves it into the part definition.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "part_definition_create"
+                ]
+              }
+            },
+            "required": [
+              "body_id",
+              "type"
+            ]
+          },
+          {
+            "description": "Create an assembly definition with its children, constraints, and starting poses. The definition's ID is the ID of this command.",
+            "type": "object",
+            "properties": {
+              "anchor": {
+                "description": "All anchors defined in the assembly.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QualifiedAnchorId"
+                }
+              },
+              "grounded_instance_id": {
+                "description": "ID of the immediate child instance to hold fixed during solving.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "mates": {
+                "description": "Constraints between pairs of anchors in this definition.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Mate"
+                }
+              },
+              "part_instances": {
+                "description": "Part instances to create as immediate children of the definition.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PartInstanceCreateInput"
+                }
+              },
+              "poses": {
+                "description": "Starting poses for this definition. At least one pose is required.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AssemblyPose"
+                }
+              },
+              "subassembly_instance_ids": {
+                "description": "IDs returned by successful solves to include as immediate subassembly instances.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "assembly_definition_create"
+                ]
+              }
+            },
+            "required": [
+              "anchor",
+              "grounded_instance_id",
+              "mates",
+              "part_instances",
+              "poses",
+              "subassembly_instance_ids",
               "type"
             ]
           }
@@ -9721,6 +9870,26 @@
               "units"
             ]
           }
+        ]
+      },
+      "PartInstanceCreateInput": {
+        "description": "A part instance to create as an immediate child of an assembly definition.",
+        "type": "object",
+        "properties": {
+          "part_definition_id": {
+            "description": "The part definition to use for the new part instance.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_instance_id": {
+            "description": "The client-assigned ID of the new part instance.",
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "part_definition_id",
+          "part_instance_id"
         ]
       },
       "PathComponentConstraintBound": {
@@ -10316,6 +10485,32 @@
               "type"
             ]
           }
+        ]
+      },
+      "QualifiedAnchorId": {
+        "description": "A reference to a specific anchor on a part instance.",
+        "type": "object",
+        "properties": {
+          "anchor_id": {
+            "description": "The ID of the anchor.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "assembly_instance_id": {
+            "nullable": true,
+            "description": "The assembly instance ID, if one is needed to qualify the part instance.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_instance_id": {
+            "description": "The ID of the part instance on which the anchor is defined.",
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "anchor_id",
+          "part_instance_id"
         ]
       },
       "RegionVersion": {

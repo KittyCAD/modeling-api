@@ -48,9 +48,9 @@ mod tests;
 /// The modeling command trait that each modeling command implements.
 mod traits;
 
-mod assemblies;
+pub mod assemblies;
 
-mod location;
+pub mod location;
 
 /// Units of measurement.
 pub mod units;

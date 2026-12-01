@@ -20,8 +20,7 @@ define_modeling_cmd_enum! {
         use crate::shared::MirrorAcross;
 
         use crate::{
-            assemblies::Mate,
-            assemblies::AnchorCreateParams,
+            assemblies::{AnchorCreateParams, AssemblyPose, Mate, PartInstanceCreateInput, QualifiedAnchorId},
             format::{OutputFormat2d, OutputFormat3d},
             id::ModelingCmdId,
             length_unit::LengthUnit,
@@ -2944,21 +2943,21 @@ define_modeling_cmd_enum! {
         pub struct AnchorCreate {
             /// How to create the anchor.
             pub params: AnchorCreateParams,
-
         }
 
-        /// Add constraints to an assembly and solve it.
+        /// Solve an assembly definition from a selected pose and create an assembly instance.
+        /// The new instance's ID is the ID of this command.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblySolve {
-            /// Which assembly to modify.
-            pub assembly_id: Uuid,
+            /// The assembly definition to solve.
+            pub assembly_definition_id: Uuid,
 
-            /// Which constraints to apply.
-            pub constraints: Vec<Mate>,
+            /// The starting pose in that definition.
+            pub pose_id: Uuid,
         }
 
         /// Define a part.
@@ -2976,46 +2975,32 @@ define_modeling_cmd_enum! {
             // - copy (rather than move) the geometry into the part definition
             // - set material properties, BoM properties (like part/skew ID)
         }
-
-
-        /// Instantiate a part.
-        /// Its ID is the ID of this command.
-        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
-        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
-        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
-        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-        pub struct InstantiatePart {
-            /// Which part definition to instance.
-            pub part_definition_id: Uuid,
-        }
-
-        /// Create a new assembly
-        /// Its ID is the ID of this command.
+        /// Create an assembly definition with its children, constraints, and starting poses.
+        /// The definition's ID is the ID of this command.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblyDefinitionCreate {
-            /// Parts that were instanced and included in this assembly.
-            pub part_instance_ids: Vec<Uuid>,
+            /// Part instances to create as immediate children of the definition.
+            pub part_instances: Vec<PartInstanceCreateInput>,
 
-            /// Solved assembly instances that are included as subassemblies.
-            pub solved_subassembly: Vec<crate::assemblies::SolvedAssemblyInstance>,
+            /// IDs returned by successful solves to include as immediate subassembly instances.
+            pub subassembly_instance_ids: Vec<Uuid>,
 
-            /// Assemblies require at least one fixed part. Its ID is here.
-            pub fixed_part_instance_id: Uuid,
+            /// ID of the immediate child instance to hold fixed during solving.
+            pub grounded_instance_id: Uuid,
 
-            /// All anchors that were defined in the assembly.
-            pub anchor: Vec<crate::assemblies::QualifiedAnchorId>,
+            /// All anchors defined in the assembly.
+            pub anchor: Vec<QualifiedAnchorId>,
 
-            /// All mates defined on pairs of anchors.
+            /// Constraints between pairs of anchors in this definition.
             pub mates: Vec<Mate>,
-            // In the future, add Vec<Pose>
+
+            /// Starting poses for this definition. At least one pose is required.
+            pub poses: Vec<AssemblyPose>,
         }
-
-
     }
 }
 

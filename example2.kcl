@@ -1,0 +1,57 @@
+
+
+
+myBodyPart = part(dogBody) // : PartDefinition 
+myLegPart = part(dogLeg) // : PartDefinition 
+
+myLegPartInstance = partInstance(myLegPart)   // : PartInstance  ! ERROR !
+values = { k: myLegPart, ... }
+
+myDogAssembly = assembly(values,...){  // : AssemblyDefinition 
+
+   myLegPartInstance = partInstance(values[k])   // : PartInstance 
+
+   /// anchor costnructor on partInstances!  TODO
+   // anchor: InstanceEdge, InstanceEdgeLocation, Orientation, .. -> Anchor
+   // anchor: InstanceFace, InstanceFaceLocation, Orientation, .. -> Anchor
+   // anchor: Instance, Tranform .. -> Anchor
+   anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Edge::EdgeEnd,  ... )  // : Anchor 
+   anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Circle::Center,  ... )  // : Anchor 
+
+   mate(anchorShoulder, anchorBody, Mate::Type) // : MateConstraint   
+
+   /// Next[MVP] 
+   mateRelation(mate1, mate2, MateRelataion::Type) // : MateRelation 
+   
+   /// Maybe[MVP]
+   // pose : [PartInstances | AssemblyInstance]  Map[Intance, Tranform] -> Pose 
+   // Tranform : Component Pos Rotation -> Tranform  (Data Constructor) smells like a view!
+   dogPose = pose(..) { 
+     // ...
+   } 
+
+   // 1 and only one or more? 
+   groundedElement = grounded(myLegPartInstance) // : ??? instance(s), !definition, anchor?, mate? 
+} 
+
+
+/// Open[MVP]
+/// way to put it in the scene => Instance == Solve 
+/// way to put it in the scene => Instance => Solve 
+
+/// Idea: build on top of named views!
+view::named(
+  assemblyInstance(sa, sa.dogPose)
+)
+
+myPugAssembly = assembly({ sa: myDogAssembly, ...},  ...) { // : AssemblyDefinition 
+  mySubAssemblyInstance00 = assemblyInstance(sa, sa.dogPose)  // : AssemblyInstance Maybe[MVP] select pose!
+  mySubAssemblyInstance01 = assemblyInstance(sa, sa.dogPose)  // : AssemblyInstance Maybe[MVP] select pose!
+  mySubAssemblyInstance02 = assemblyInstance(sa, sa.dogPose)  // : AssemblyInstance Maybe[MVP] select pose!
+  mySubAssemblyInstance03 = assemblyInstance(sa, sa.dogPose)  // : AssemblyInstance Maybe[MVP] select pose!
+
+  mySubAssemblyInstance00 = assemblyInstance(sa, sa.dogPose)  // : AssemblyInstance Maybe[MVP] select pose!
+
+  mySubAssembly = sa.clone()  /// Not[MVP] unique copy requirement 
+} 
+

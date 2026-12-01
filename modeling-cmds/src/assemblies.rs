@@ -1,12 +1,19 @@
 //! Data types for assemblies and mates.
+use std::collections::HashMap;
+
 use bon::Builder;
 use kittycad_point::Point3d;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{length_unit::LengthUnit, location::BodyLocation, shared::Rotation};
+use crate::{
+    length_unit::LengthUnit,
+    location::BodyLocation,
+    shared::{Rotation, WhichEdge},
+};
 
+/// The direction used to orient an anchor on part geometry.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -14,21 +21,34 @@ use crate::{length_unit::LengthUnit, location::BodyLocation, shared::Rotation};
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub enum AnchorOrientation {
-    /// The face might not be planar.
-    /// If not planar, samples face normal at the closest point on face to AnchorLocation.
-    FaceNormal { entity_id: Uuid },
+    /// Use the face normal at the point on the face closest to the anchor location.
+    FaceNormal {
+        /// The face that supplies the normal.
+        entity_id: Uuid,
+    },
 
-    /// The edge might not be straight.
-    /// If not straight, samples edge normal at the closest point on edge to AnchorLocation.
-    EdgeDirection { which_edge: crate::shared::WhichEdge },
-    // After MVP add variants like:
-    // Sketch normal
-    // CopyFromAnchor
-    // Between {a: Anchor, b: Anchor, weight: f64 = 0.5}
+    /// Use the edge direction at the point on the edge closest to the anchor location.
+    EdgeDirection {
+        /// The edge that supplies the direction.
+        which_edge: WhichEdge,
+    },
 }
 
-/// Create an anchor (position + orientation) on a specific PartInstance.
-/// In the future, we may extend this to target PartDefinitions too, or other scene geometry (planes).
+/// A part instance to create as an immediate child of an assembly definition.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct PartInstanceCreateInput {
+    /// The client-assigned ID of the new part instance.
+    pub part_instance_id: Uuid,
+    /// The part definition to use for the new part instance.
+    pub part_definition_id: Uuid,
+}
+
+/// Parameters for deriving and adjusting an anchor frame from part geometry.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -48,6 +68,7 @@ pub struct AnchorCreateParams {
     pub transforms: Vec<AnchorTransform>,
 }
 
+/// An operation applied to an anchor frame in its local coordinates.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -55,23 +76,35 @@ pub struct AnchorCreateParams {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub enum AnchorTransform {
-    /// Flip the Z axis, from positive to negative.
+    /// Reverse the direction of the anchor's local Z axis.
     FlipZ {},
 
-    /// Rotate the other two axes about X.
-    RotateAboutX { degrees: f64 },
+    /// Rotate about the anchor's local X axis.
+    RotateAboutX {
+        /// The rotation angle in degrees.
+        degrees: f64,
+    },
 
-    /// Rotate the other two axes about Y.
-    RotateAboutY { degrees: f64 },
+    /// Rotate about the anchor's local Y axis.
+    RotateAboutY {
+        /// The rotation angle in degrees.
+        degrees: f64,
+    },
 
-    /// Rotate the other two axes about Z.
-    RotateAboutZ { degrees: f64 },
+    /// Rotate about the anchor's local Z axis.
+    RotateAboutZ {
+        /// The rotation angle in degrees.
+        degrees: f64,
+    },
 
     /// Translate the anchor in its local coordinate system.
-    Translate { vector: Point3d<LengthUnit> },
+    Translate {
+        /// The displacement along the anchor's local axes.
+        vector: Point3d<LengthUnit>,
+    },
 }
 
-/// How to two bodies in an assembly.
+/// A constraint between two anchors in an assembly definition.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -79,14 +112,14 @@ pub enum AnchorTransform {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct Mate {
-    /// Which two anchors are being constrained
+    /// Which two anchors are being constrained.
     pub targets: [MateTarget; 2],
 
     /// How to constrain the two anchors.
-    pub data: MateData,
+    pub mate_type: MateType,
 }
 
-/// How to two bodies in an assembly.
+/// An anchor on one of the part instances constrained by a mate.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -108,7 +141,7 @@ pub struct MateTarget {
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub enum MateData {
+pub enum MateType {
     /// Ball
     Spherical {},
 
@@ -146,16 +179,18 @@ pub enum MateData {
     PointOnPlane {},
 }
 
-/// Result of constraining an item in an assembly.
+/// The placement of an item in an assembly.
 /// This is in the coordinate system of the assembly's parent.
 /// Translation should be applied before rotation.
+///
+/// This type describes both initial placements and the results of a solved assembly.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct SolvedAssemblyComponent {
+pub struct AssemblyComponentPlacement {
     /// How to translate the item.
     /// Applied before rotation.
     pub translate_by: Point3d<LengthUnit>,
@@ -164,7 +199,7 @@ pub struct SolvedAssemblyComponent {
     pub rotate_by: Rotation,
 }
 
-/// References a specific anchor on a specific part instance.
+/// A reference to a specific anchor on a part instance.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -172,26 +207,42 @@ pub struct SolvedAssemblyComponent {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct QualifiedAnchorId {
+    /// The ID of the anchor.
     pub anchor_id: Uuid,
+    /// The ID of the part instance on which the anchor is defined.
     pub part_instance_id: Uuid,
+    /// The assembly instance ID, if one is needed to qualify the part instance.
     pub assembly_instance_id: Option<Uuid>,
 }
 
-/// A solved assembly which has been instanced and included in a parent assembly.
+/// A set of starting placements for one solve of an assembly definition.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct SolvedAssemblyInstance {
-    /// The ID of this specific solved assembly instance
-    pub assembly_instance_id: Uuid,
+pub struct AssemblyPose {
+    /// The client-assigned ID of the pose within the assembly definition.
+    pub pose_id: Uuid,
+    /// The starting placements of immediate children, keyed by their instance IDs.
+    pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
+}
 
-    /// Which assembly definition is this instanced from?
+/// A solved assembly definition is an AssemblyInstance.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct AssemblyInstance {
+    /// The ID of this solved instance, taken from the solve command ID.
+    pub assembly_instance_id: Uuid,
+    /// The assembly definition used to create this instance.
     pub assembly_definition_id: Uuid,
-    // In the future we'll probably have something like
-    // /// Which solved pose should this instance be in?
-    // pub pose: String,
-    // and make it optional and default to a special default pose.
+    /// The selected starting pose in the assembly definition.
+    pub pose_id: Uuid,
+    /// Solved placements keyed by the instance IDs of the definition's immediate children.
+    pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
 }

@@ -14,7 +14,7 @@ fn bool_true() -> bool {
 define_ok_modeling_cmd_response_enum! {
     /// Output from Modeling API commands.
     pub mod output {
-        use crate::assemblies::SolvedAssemblyComponent;
+        use crate::assemblies::AssemblyInstance;
         use kittycad_modeling_cmds_macros::ModelingCmdOutput;
         use schemars::JsonSchema;
         use serde::{Deserialize, Serialize};
@@ -1470,39 +1470,24 @@ define_ok_modeling_cmd_response_enum! {
         }
 
 
-        /// The response from the 'AssemblyAddChildren'.
-        #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
-        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-        pub struct AssemblyAddChildren {
-        }
-
-        /// The response from the 'AnchorCreate'.
+        /// The response from `AnchorCreate`.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AnchorCreate {
         }
 
-        /// The response from the 'AssemblyAddConstraints'.
+        /// The response from `AssemblySolve`.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblySolve {
-            /// For each component in the assembly, map its ID to its solution.
-            /// A component is either a body or a subassembly.
-            pub solution: HashMap<Uuid, SolvedAssemblyComponent>,
+            /// The new assembly instance and the solved placements of its children.
+            pub instance: AssemblyInstance,
         }
 
         /// The response from the 'PartDefinitionCreate'.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct PartDefinitionCreate {
-        }
-
-        /// The response from the 'InstantiatePart'.
-        #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
-        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-        pub struct InstantiatePart {
-            // In the future, might return a list of anchors on this instance,
-            // taken from the anchors on the part definition.
         }
 
         /// The response from the 'AssemblyDefinitionCreate'.
