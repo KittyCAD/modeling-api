@@ -982,6 +982,8 @@ mod tests {
         let edge_id = Uuid::from_u128(5);
         let second_part_anchor_id = Uuid::from_u128(6);
         let second_part_instance_id = Uuid::from_u128(9);
+        let subassembly_definition_id = Uuid::from_u128(10);
+        let subassembly_pose_id = Uuid::from_u128(11);
         let which_edge = serde_json::json!({ "id": { "edge_id": edge_id } });
         let anchor_request = serde_json::json!({
             "type": "modeling_cmd_req",
@@ -1055,7 +1057,11 @@ mod tests {
                         "part_definition_id": part_definition_id,
                     },
                 ],
-                "subassembly_instance_ids": [subassembly_instance_id],
+                "assembly_instances": [{
+                    "assembly_instance_id": subassembly_instance_id,
+                    "assembly_definition_id": subassembly_definition_id,
+                    "pose_id": subassembly_pose_id,
+                }],
                 "grounded_instance_id": subassembly_instance_id,
                 "anchor": [
                     { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id, "assembly_instance_id": null },
@@ -1077,22 +1083,16 @@ mod tests {
 
     #[test]
     fn assembly_solve_round_trip() {
-        use crate::{
-            assemblies::{AssemblyComponentPlacement, AssemblyInstance},
-            length_unit::LengthUnit,
-            shared::{Point3d, Rotation},
-        };
-
         let assembly_definition_id = Uuid::from_u128(1);
-        let pose_id = Uuid::from_u128(2);
-        let part_instance_id = Uuid::from_u128(3);
+        let starting_pose_id = Uuid::from_u128(2);
+        let solved_pose_id = Uuid::from_u128(3);
         let request = serde_json::json!({
             "type": "modeling_cmd_req",
             "cmd_id": REQ_ID,
             "cmd": {
                 "type": "assembly_solve",
                 "assembly_definition_id": assembly_definition_id,
-                "pose_id": pose_id,
+                "pose_id": starting_pose_id,
             },
         });
         let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
@@ -1102,22 +1102,7 @@ mod tests {
             Some(REQ_ID),
             OkWebSocketResponseData::Modeling {
                 modeling_response: output::AssemblySolve {
-                    instance: AssemblyInstance {
-                        assembly_instance_id: REQ_ID,
-                        assembly_definition_id,
-                        pose_id,
-                        placements: HashMap::from([(
-                            part_instance_id,
-                            AssemblyComponentPlacement {
-                                translate_by: Point3d {
-                                    x: LengthUnit(10.0),
-                                    y: LengthUnit(0.0),
-                                    z: LengthUnit(0.0),
-                                },
-                                rotate_by: Rotation::default(),
-                            },
-                        )]),
-                    },
+                    pose_id: solved_pose_id,
                 }
                 .into(),
             },
@@ -1130,23 +1115,7 @@ mod tests {
                 "data": {
                     "modeling_response": {
                         "type": "assembly_solve",
-                        "data": {
-                            "instance": {
-                                "assembly_instance_id": REQ_ID,
-                                "assembly_definition_id": assembly_definition_id,
-                                "pose_id": pose_id,
-                                "placements": {
-                                    (part_instance_id.to_string()): {
-                                        "translate_by": { "x": 10.0, "y": 0.0, "z": 0.0 },
-                                        "rotate_by": {
-                                            "axis": { "x": 0.0, "y": 0.0, "z": 1.0 },
-                                            "angle": { "unit": "degrees", "value": 0.0 },
-                                            "origin": { "type": "local" },
-                                        },
-                                    },
-                                },
-                            },
-                        },
+                        "data": { "pose_id": solved_pose_id },
                     },
                 },
             },

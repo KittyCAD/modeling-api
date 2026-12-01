@@ -996,6 +996,32 @@
           "translate_by"
         ]
       },
+      "AssemblyInstanceCreateInput": {
+        "description": "An assembly instance to create as an immediate child of an assembly definition.",
+        "type": "object",
+        "properties": {
+          "assembly_definition_id": {
+            "description": "The child assembly definition to instantiate.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "assembly_instance_id": {
+            "description": "The client-assigned ID of the new assembly instance.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "pose_id": {
+            "description": "The pose in the child assembly definition whose placements the instance will use.",
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "assembly_definition_id",
+          "assembly_instance_id",
+          "pose_id"
+        ]
+      },
       "AssemblyPose": {
         "description": "A set of starting placements for one solve of an assembly definition.",
         "type": "object",
@@ -9301,6 +9327,13 @@
                   "$ref": "#/components/schemas/QualifiedAnchorId"
                 }
               },
+              "assembly_instances": {
+                "description": "Assembly instances to create as immediate children of the definition.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AssemblyInstanceCreateInput"
+                }
+              },
               "grounded_instance_id": {
                 "description": "ID of the immediate child instance to hold fixed during solving.",
                 "type": "string",
@@ -9327,14 +9360,6 @@
                   "$ref": "#/components/schemas/AssemblyPose"
                 }
               },
-              "subassembly_instance_ids": {
-                "description": "IDs returned by successful solves to include as immediate subassembly instances.",
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -9344,11 +9369,11 @@
             },
             "required": [
               "anchor",
+              "assembly_instances",
               "grounded_instance_id",
               "mates",
               "part_instances",
               "poses",
-              "subassembly_instance_ids",
               "type"
             ]
           }

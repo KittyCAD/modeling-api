@@ -14,7 +14,6 @@ fn bool_true() -> bool {
 define_ok_modeling_cmd_response_enum! {
     /// Output from Modeling API commands.
     pub mod output {
-        use crate::assemblies::AssemblyInstance;
         use kittycad_modeling_cmds_macros::ModelingCmdOutput;
         use schemars::JsonSchema;
         use serde::{Deserialize, Serialize};
@@ -1480,8 +1479,8 @@ define_ok_modeling_cmd_response_enum! {
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblySolve {
-            /// The new assembly instance and the solved placements of its children.
-            pub instance: AssemblyInstance,
+            /// The ID of the pose containing the solved placements in the requested assembly definition.
+            pub pose_id: Uuid,
         }
 
         /// The response from the 'PartDefinitionCreate'.

@@ -20,7 +20,10 @@ define_modeling_cmd_enum! {
         use crate::shared::MirrorAcross;
 
         use crate::{
-            assemblies::{AnchorCreateParams, AssemblyPose, Mate, PartInstanceCreateInput, QualifiedAnchorId},
+            assemblies::{
+                AnchorCreateParams, AssemblyInstanceCreateInput, AssemblyPose, Mate, PartInstanceCreateInput,
+                QualifiedAnchorId,
+            },
             format::{OutputFormat2d, OutputFormat3d},
             id::ModelingCmdId,
             length_unit::LengthUnit,
@@ -2986,8 +2989,8 @@ define_modeling_cmd_enum! {
             /// Part instances to create as immediate children of the definition.
             pub part_instances: Vec<PartInstanceCreateInput>,
 
-            /// IDs returned by successful solves to include as immediate subassembly instances.
-            pub subassembly_instance_ids: Vec<Uuid>,
+            /// Assembly instances to create as immediate children of the definition.
+            pub assembly_instances: Vec<AssemblyInstanceCreateInput>,
 
             /// ID of the immediate child instance to hold fixed during solving.
             pub grounded_instance_id: Uuid,

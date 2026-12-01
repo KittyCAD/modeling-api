@@ -48,6 +48,22 @@ pub struct PartInstanceCreateInput {
     pub part_definition_id: Uuid,
 }
 
+/// An assembly instance to create as an immediate child of an assembly definition.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct AssemblyInstanceCreateInput {
+    /// The client-assigned ID of the new assembly instance.
+    pub assembly_instance_id: Uuid,
+    /// The child assembly definition to instantiate.
+    pub assembly_definition_id: Uuid,
+    /// The pose in the child assembly definition whose placements the instance will use.
+    pub pose_id: Uuid,
+}
+
 /// Parameters for deriving and adjusting an anchor frame from part geometry.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -226,23 +242,5 @@ pub struct AssemblyPose {
     /// The client-assigned ID of the pose within the assembly definition.
     pub pose_id: Uuid,
     /// The starting placements of immediate children, keyed by their instance IDs.
-    pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
-}
-
-/// A solved assembly definition is an AssemblyInstance.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
-#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct AssemblyInstance {
-    /// The ID of this solved instance, taken from the solve command ID.
-    pub assembly_instance_id: Uuid,
-    /// The assembly definition used to create this instance.
-    pub assembly_definition_id: Uuid,
-    /// The selected starting pose in the assembly definition.
-    pub pose_id: Uuid,
-    /// Solved placements keyed by the instance IDs of the definition's immediate children.
     pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
 }
