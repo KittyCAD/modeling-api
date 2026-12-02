@@ -2891,7 +2891,7 @@ define_modeling_cmd_enum! {
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-        pub struct DfmFeatureReport {
+        pub struct FeatureReport {
             /// Scene object ID, such as the ID returned by `ImportFiles`.
             pub object_id: Uuid,
         }

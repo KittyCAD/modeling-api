@@ -1434,10 +1434,10 @@ define_ok_modeling_cmd_response_enum! {
             pub dimensions: Point3d<f64>,
         }
 
-        /// The response from the `DfmFeatureReport` command.
+        /// The response from the `FeatureReport` command.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput, Builder)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-        pub struct DfmFeatureReport {
+        pub struct FeatureReport {
             /// The design-for-manufacturing feature report as JSON.
             pub report_json: String,
         }

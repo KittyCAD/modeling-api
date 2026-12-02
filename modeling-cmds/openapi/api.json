@@ -8675,7 +8675,7 @@
               "type": {
                 "type": "string",
                 "enum": [
-                  "dfm_feature_report"
+                  "feature_report"
                 ]
               }
             },
