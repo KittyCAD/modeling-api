@@ -1434,6 +1434,14 @@ define_ok_modeling_cmd_response_enum! {
             pub dimensions: Point3d<f64>,
         }
 
+        /// The response from the `DfmFeatureReport` command.
+        #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput, Builder)]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct DfmFeatureReport {
+            /// The design-for-manufacturing feature report as JSON.
+            pub report_json: String,
+        }
+
         /// The response from the 'OffsetSurface'.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         pub struct OffsetSurface {
