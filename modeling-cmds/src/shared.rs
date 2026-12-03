@@ -709,9 +709,13 @@ pub struct AnnotationMbdBasicDimension {
     /// The explicitly defined dimension.
     /// Only required if the measurement is not automatically calculated.
     pub dimension: Option<f64>,
-    /// The tolerance of the dimension
+    /// Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
+    /// The symmetric or asymmetric tolerances of the dimension, if provided, this supersedes the tolerance field
+    /// For a symmetric tolerance, pass two identical values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerances: Option<[f64; 2]>,
     ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
