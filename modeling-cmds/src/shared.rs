@@ -671,6 +671,20 @@ pub enum AnnotationMbdLeaderPosition {
     Auto {},
 }
 
+/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub enum ToleranceDisplay
+{
+    ///Tolerance is displayed with plus/minus symbols (+/-/±)
+    #[default]
+    PlusMinus,
+    ///Tolerance is displayed with a min/max limit range (two values)
+    Limits,
+}
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -716,6 +730,10 @@ pub struct AnnotationMbdBasicDimension {
     /// For a symmetric tolerance, pass two identical values.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerances: Option<[f64; 2]>,
+    /// Tolerance display type, defaults to PlusMinus
+    #[serde(default)]
+    #[builder(default)]
+    pub tolerance_display: ToleranceDisplay,
     ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
