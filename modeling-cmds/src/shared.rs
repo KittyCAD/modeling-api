@@ -676,7 +676,7 @@ pub enum AnnotationMbdLeaderPosition {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub enum ToleranceDisplay
+pub enum AnnotationMbdToleranceDisplay
 {
     ///Tolerance is displayed with plus/minus symbols (+/-/±)
     #[default]
