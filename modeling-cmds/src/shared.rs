@@ -733,7 +733,7 @@ pub struct AnnotationMbdBasicDimension {
     /// Tolerance display type, defaults to PlusMinus
     #[serde(default)]
     #[builder(default)]
-    pub tolerance_display: ToleranceDisplay,
+    pub tolerance_display: AnnotationMbdToleranceDisplay,
     ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
