@@ -37,6 +37,8 @@ pub enum ErrorCode {
     InvalidJson,
     /// Client sent invalid BSON.
     InvalidBson,
+    /// The encoded preview exceeds the requested size limit.
+    PreviewTooLarge,
     /// Client sent a message which is not accepted over this protocol.
     WrongProtocol,
     /// Problem sending data between client and KittyCAD API.
@@ -93,6 +95,18 @@ pub enum WebSocketRequest {
     ModelingCmdReq(ModelingCmdReq),
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
+    /// Capture scene geometry at this point in the command stream and return a 3DM export.
+    /// The response can arrive after responses to subsequent modeling commands.
+    PreviewExport {
+        /// ID to correlate with the export response.
+        request_id: Uuid,
+        /// Bodies to capture. An empty list captures all visible bodies.
+        #[serde(default)]
+        entity_ids: Vec<Uuid>,
+        /// Maximum encoded 3DM size in bytes, if specified.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_bytes: Option<u64>,
+    },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
 
@@ -454,6 +468,7 @@ impl ApiError {
         match self.error_code {
             // Internal errors should always be logged, as they're problems with KittyCAD programming
             Code::InternalEngine | Code::InternalApi => true,
+            Code::PreviewTooLarge => false,
             // The user did something wrong, no need to log it, as there's nothing KittyCAD programmers can fix
             Code::MessageTypeNotAcceptedForWebRTC
             | Code::MessageTypeNotAccepted

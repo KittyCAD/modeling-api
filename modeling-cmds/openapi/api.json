@@ -8585,10 +8585,6 @@
             "description": "Tell the engine you're beginning execution, and will be sending many API calls shortly. The engine will render your geometry in reduced detail, to make execution faster. Call EndExecution to restore high quality once you're done sending commands.",
             "type": "object",
             "properties": {
-              "enable_parallel_export": {
-                "description": "Allow 3DM exports during this execution to capture the current geometry and finish encoding while subsequent commands run. EndExecution clears this option.",
-                "type": "boolean"
-              },
               "enable_render": {
                 "description": "Should rendering occur, or not? If enabled, rendering will be low resolution until you call EndExecution.",
                 "type": "boolean"
@@ -10882,6 +10878,43 @@
             "required": [
               "batch_id",
               "requests",
+              "type"
+            ]
+          },
+          {
+            "description": "Capture scene geometry at this point in the command stream and return a 3DM export. The response can arrive after responses to subsequent modeling commands.",
+            "type": "object",
+            "properties": {
+              "entity_ids": {
+                "description": "Bodies to capture. An empty list captures all visible bodies.",
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "max_bytes": {
+                "nullable": true,
+                "description": "Maximum encoded 3DM size in bytes, if specified.",
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              "request_id": {
+                "description": "ID to correlate with the export response.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "preview_export"
+                ]
+              }
+            },
+            "required": [
+              "request_id",
               "type"
             ]
           },
