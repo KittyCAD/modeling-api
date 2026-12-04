@@ -684,6 +684,16 @@ pub enum AnnotationMbdToleranceDisplay {
     Limits,
 }
 
+impl AnnotationMbdToleranceDisplay {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
+}
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -730,7 +740,9 @@ pub struct AnnotationMbdBasicDimension {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerances: Option<[f64; 2]>,
     /// Tolerance display type, defaults to PlusMinus
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "AnnotationMbdToleranceDisplay::is_default")]
+    // Keep the default in the generated schema even though it is omitted on the wire.
+    #[schemars(skip_serializing_if = "AnnotationMbdToleranceDisplay::skip_schema_default")]
     #[builder(default)]
     pub tolerance_display: AnnotationMbdToleranceDisplay,
     ///If provided, all content within the basic dimension is overridden by the given text.
