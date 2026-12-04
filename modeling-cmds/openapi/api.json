@@ -497,7 +497,7 @@
           },
           "tolerances": {
             "nullable": true,
-            "description": "The symmetric or asymmetric tolerances of the dimension, if provided, this supersedes the tolerance field For a symmetric tolerance, pass two identical values.",
+            "description": "Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode. Both values must be nonnegative. Use two identical values for a symmetric tolerance. If provided, this field takes precedence over `tolerance`.\n\nFor a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`, giving a lower limit of `9.95` and an upper limit of `10.10`.",
             "type": "array",
             "items": {
               "type": "number",

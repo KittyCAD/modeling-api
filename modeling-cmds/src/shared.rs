@@ -735,8 +735,12 @@ pub struct AnnotationMbdBasicDimension {
     /// Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
-    /// The symmetric or asymmetric tolerances of the dimension, if provided, this supersedes the tolerance field
-    /// For a symmetric tolerance, pass two identical values.
+    /// Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode.
+    /// Both values must be nonnegative. Use two identical values for a symmetric tolerance.
+    /// If provided, this field takes precedence over `tolerance`.
+    ///
+    /// For a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`,
+    /// giving a lower limit of `9.95` and an upper limit of `10.10`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerances: Option<[f64; 2]>,
     /// Tolerance display type, defaults to PlusMinus
