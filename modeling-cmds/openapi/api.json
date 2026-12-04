@@ -11053,7 +11053,7 @@
             ]
           },
           {
-            "description": "Capture scene geometry at this point in the command stream and return a 3DM export. The response can arrive after responses to subsequent modeling commands.",
+            "description": "Capture scene geometry at this point in the command stream and return a 3DM export.",
             "type": "object",
             "properties": {
               "entity_ids": {

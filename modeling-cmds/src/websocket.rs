@@ -98,7 +98,6 @@ pub enum WebSocketRequest {
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
     /// Capture scene geometry at this point in the command stream and return a 3DM export.
-    /// The response can arrive after responses to subsequent modeling commands.
     PreviewExport {
         /// ID to correlate with the export response.
         request_id: Uuid,
