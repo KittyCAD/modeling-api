@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     id::ModelingCmdId,
     shared::{FileExportFormat, FileExportFormat2d, FileImportFormat, Point3d},
+    units::UnitLength,
 };
 
 /// AutoCAD drawing interchange format.
@@ -70,6 +71,49 @@ pub enum OutputFormat3d {
     Stl(stl::export::Options),
     /// Rhino (3dm) file format
     Rhino(rhino::export::Options),
+}
+
+/// Formats accepted by the `Export3d` modeling command.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum Export3dFormat {
+    /// Export the current scene using the geometry engine.
+    Scene(OutputFormat3d),
+    /// Export a KCL project using a native CAD provider.
+    Kcl(KclExportFormat),
+}
+
+impl From<OutputFormat3d> for Export3dFormat {
+    fn from(format: OutputFormat3d) -> Self {
+        Self::Scene(format)
+    }
+}
+
+/// Native formats exported from KCL source.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum KclExportFormat {
+    /// SolidWorks part (`.sldprt`). Requires `Export3d.kcl_source`.
+    Sldprt(SldprtExportOptions),
+}
+
+/// Settings for exporting a KCL project to a SolidWorks part.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+pub struct SldprtExportOptions {
+    /// Fallback unit for source without an explicit default length unit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_length_unit: Option<UnitLength>,
 }
 
 /// Alias for backward compatibility.
@@ -551,4 +595,27 @@ proprietary_brep_formats! {
     (nx, "NxImportOptions", "Siemens NX part format", coord::KITTYCAD)
     (parasolid, "ParasolidImportOptions", "Parasolid part format", coord::KITTYCAD)
     (sldprt, "SldprtImportOptions", "SolidWorks part format", coord::OPENGL)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::format::{Export3dFormat, KclExportFormat, OutputFormat3d};
+
+    #[test]
+    fn solidworks_is_a_modeling_export_format() {
+        let json = r#"{"type":"sldprt","default_length_unit":"mm"}"#;
+        let format: Export3dFormat = serde_json::from_str(json).unwrap();
+        assert!(matches!(format, Export3dFormat::Kcl(KclExportFormat::Sldprt(_))));
+        assert_eq!(serde_json::to_string(&format).unwrap(), json);
+        assert!(serde_json::from_str::<OutputFormat3d>(json).is_err());
+    }
+
+    #[test]
+    fn existing_scene_export_formats_keep_their_wire_shape() {
+        let format = OutputFormat3d::Step(Default::default());
+        let json = serde_json::to_string(&format).unwrap();
+        let command_format = Export3dFormat::from(format);
+        assert_eq!(serde_json::to_string(&command_format).unwrap(), json);
+        assert_eq!(serde_json::from_str::<Export3dFormat>(&json).unwrap(), command_format);
+    }
 }

@@ -33,6 +33,8 @@ pub enum ErrorCode {
     AuthTokenMissing,
     /// Auth token is invalid in some way (expired, incorrect format, etc)
     AuthTokenInvalid,
+    /// This account or organization lacks access to the requested feature.
+    FeatureDisabled,
     /// Client sent invalid JSON.
     InvalidJson,
     /// Client sent invalid BSON.
@@ -476,6 +478,7 @@ impl ApiError {
             | Code::WrongProtocol
             | Code::AuthTokenMissing
             | Code::AuthTokenInvalid
+            | Code::FeatureDisabled
             | Code::InvalidBson
             | Code::InvalidJson => false,
             // In debug builds, log connection problems, otherwise don't.

@@ -143,6 +143,16 @@
             "format": "uint32",
             "minimum": 0
           },
+          "prefix": {
+            "nullable": true,
+            "description": "Prefix text which will appear before the basic dimension (a newline can be used to position text above)",
+            "type": "string"
+          },
+          "suffix": {
+            "nullable": true,
+            "description": "Suffix text which will appear after the basic dimension (a newline can be used to position text below)",
+            "type": "string"
+          },
           "to_edge_reference": {
             "nullable": true,
             "description": "Edge reference to use to measure the dimension to If both `to_entity_id` and `to_edge_reference` are provided, `to_edge_reference` takes precedence. Note - If no \"to\" entity is provided, then a single leader is used to annotate the dimension.",
@@ -294,12 +304,12 @@
           },
           "prefix": {
             "nullable": true,
-            "description": "Prefix text which will appear before the basic dimension",
+            "description": "Prefix text which will appear before the basic dimension (a newline can be used to position text above)",
             "type": "string"
           },
           "suffix": {
             "nullable": true,
-            "description": "Suffix text which will appear after the basic dimension",
+            "description": "Suffix text which will appear after the basic dimension (a newline can be used to position text below)",
             "type": "string"
           }
         },
@@ -455,6 +465,11 @@
             "description": "The explicitly defined dimension. Only required if the measurement is not automatically calculated.",
             "type": "number",
             "format": "double"
+          },
+          "override_text": {
+            "nullable": true,
+            "description": "If provided, all content within the basic dimension is overridden by the given text.",
+            "type": "string"
           },
           "symbol": {
             "nullable": true,
@@ -1873,6 +1888,27 @@
           "request_id"
         ]
       },
+      "Export3dFormat": {
+        "description": "Formats accepted by the `Export3d` modeling command.",
+        "anyOf": [
+          {
+            "description": "Export the current scene using the geometry engine.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputFormat3d"
+              }
+            ]
+          },
+          {
+            "description": "Export a KCL project using a native CAD provider.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KclExportFormat"
+              }
+            ]
+          }
+        ]
+      },
       "ExtrudeMethod": {
         "description": "Extrusion method determining if the extrusion will be part of the existing object or an entirely new object.",
         "oneOf": [
@@ -2705,6 +2741,35 @@
               "coords",
               "type",
               "units"
+            ]
+          }
+        ]
+      },
+      "KclExportFormat": {
+        "description": "Native formats exported from KCL source.",
+        "oneOf": [
+          {
+            "description": "SolidWorks part (`.sldprt`). Requires `Export3d.kcl_source`.",
+            "type": "object",
+            "properties": {
+              "default_length_unit": {
+                "nullable": true,
+                "description": "Fallback unit for source without an explicit default length unit.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UnitLength"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sldprt"
+                ]
+              }
+            },
+            "required": [
+              "type"
             ]
           }
         ]
@@ -4272,13 +4337,13 @@
                 "description": "The file format to export to.",
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/OutputFormat3d"
+                    "$ref": "#/components/schemas/Export3dFormat"
                   }
                 ]
               },
               "kcl_source": {
                 "nullable": true,
-                "description": "KCL source to embed in formats that support source metadata.",
+                "description": "KCL source to embed or use for native exports. Required for native KCL formats.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/KclProject"
@@ -6791,6 +6856,58 @@
               "points",
               "type",
               "use_plane_coords"
+            ]
+          },
+          {
+            "description": "Compute an orthographic projection of one body without creating scene entities.\n\nThe engine computes silhouettes and visibility; the client owns drawing layout, styling, picking, and conversion of source topology into KCL references. Returned lengths are in millimeters, independent of the session's length unit. The viewer is on the positive `frame.x_axis × frame.y_axis` side looking along the negative normal.",
+            "type": "object",
+            "properties": {
+              "frame": {
+                "description": "Model-space projection frame. Sheet placement and drawing scale are client concerns.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanarFrame"
+                  }
+                ]
+              },
+              "hidden_lines": {
+                "nullable": true,
+                "description": "Hidden-line inclusion mode. If omitted, hidden curves are included.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProjectionHiddenLineMode"
+                  }
+                ]
+              },
+              "object_id": {
+                "description": "UUID of the BREP body to project. Other scene bodies do not occlude it.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "resolution": {
+                "nullable": true,
+                "description": "Silhouette sampling resolution. Must be at least 2; defaults to 19.",
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 2
+              },
+              "tolerance": {
+                "nullable": true,
+                "description": "Positive finite geometric tolerance in millimeters. Defaults to 0.00001.",
+                "type": "number",
+                "format": "double"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "compute_orthographic_projection"
+                ]
+              }
+            },
+            "required": [
+              "frame",
+              "object_id",
+              "type"
             ]
           },
           {
@@ -9709,6 +9826,41 @@
           }
         }
       },
+      "PlanarFrame": {
+        "description": "An oriented planar coordinate frame in model space.\n\nThe axes must be finite, orthogonal unit vectors. The right-handed normal is `x_axis × y_axis`. A world point `p` has planar coordinates `(dot(p - origin, x_axis), dot(p - origin, y_axis))`.",
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "Finite origin in the session's current length unit.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          },
+          "x_axis": {
+            "description": "Dimensionless unit vector for the frame's positive X direction.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          },
+          "y_axis": {
+            "description": "Dimensionless unit vector for the frame's positive Y direction.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          }
+        },
+        "required": [
+          "origin",
+          "x_axis",
+          "y_axis"
+        ]
+      },
       "PlyStorage": {
         "description": "The storage for the output PLY file.",
         "oneOf": [
@@ -9851,6 +10003,25 @@
             },
             "required": [
               "type"
+            ]
+          }
+        ]
+      },
+      "ProjectionHiddenLineMode": {
+        "description": "Controls whether hidden projected curves are included in a projection response.",
+        "oneOf": [
+          {
+            "description": "Return only visible projected curves.",
+            "type": "string",
+            "enum": [
+              "visible_only"
+            ]
+          },
+          {
+            "description": "Return visible and hidden projected curves.",
+            "type": "string",
+            "enum": [
+              "include_hidden"
             ]
           }
         ]
