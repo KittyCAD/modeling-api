@@ -2223,6 +2223,25 @@
           }
         ]
       },
+      "IgesImportTargetRepresentation": {
+        "description": "After importing, how should this model's data be represented?",
+        "oneOf": [
+          {
+            "description": "Mesh of 2D geometry",
+            "type": "string",
+            "enum": [
+              "mesh"
+            ]
+          },
+          {
+            "description": "Boundary representation",
+            "type": "string",
+            "enum": [
+              "brep"
+            ]
+          }
+        ]
+      },
       "ImageFormat": {
         "description": "Enum containing the variety of image formats snapshots may be exported to.",
         "oneOf": [
@@ -2405,6 +2424,53 @@
                 "type": "string",
                 "enum": [
                   "gltf"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "description": "Initial Graphics Exchange Specification (IGES) format.",
+            "type": "object",
+            "properties": {
+              "coords": {
+                "description": "Coordinate system of input data.\n\nDefaults to the [KittyCAD coordinate system].\n\n[KittyCAD coordinate system]: ../coord/constant.KITTYCAD.html",
+                "default": {
+                  "forward": {
+                    "axis": "y",
+                    "direction": "negative"
+                  },
+                  "up": {
+                    "axis": "z",
+                    "direction": "positive"
+                  }
+                },
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/System"
+                  }
+                ]
+              },
+              "split_closed_faces": {
+                "description": "Splits all closed faces into two open faces.\n\nDefaults to `false` but is implicitly `true` when importing into the engine.",
+                "default": false,
+                "type": "boolean"
+              },
+              "target_representation": {
+                "description": "What representation should be used for this file after it's imported?",
+                "default": "brep",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/IgesImportTargetRepresentation"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "iges"
                 ]
               }
             },
@@ -9100,6 +9166,48 @@
                 "additionalProperties": {
                   "$ref": "#/components/schemas/NamedView"
                 }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "description": "Initial Graphics Exchange Specification (IGES) format.",
+            "type": "object",
+            "properties": {
+              "coords": {
+                "description": "Coordinate system of output data.\n\nDefaults to the [KittyCAD coordinate system].\n\n[KittyCAD coordinate system]: ../coord/constant.KITTYCAD.html",
+                "default": {
+                  "forward": {
+                    "axis": "y",
+                    "direction": "negative"
+                  },
+                  "up": {
+                    "axis": "z",
+                    "direction": "positive"
+                  }
+                },
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/System"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "iges"
+                ]
+              },
+              "units": {
+                "description": "Export length unit.\n\nDefaults to meters.",
+                "default": "m",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UnitLength"
+                  }
+                ]
               }
             },
             "required": [
