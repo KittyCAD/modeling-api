@@ -1630,6 +1630,8 @@ pub enum FileExportFormat {
     /// It is human readable, single file, and you can view the
     /// diff easily in a git commit.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// The OBJ file format. <https://en.wikipedia.org/wiki/Wavefront_.obj_file>
     /// It may or may not have an an attached material (mtl // mtllib) within the file,
     /// but we interact with it as if it does not.
@@ -1680,6 +1682,8 @@ pub enum FileImportFormat {
     Fbx,
     /// glTF 2.0.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// Autodesk Inventor part format.
     Inventor,
     /// Siemens NX part format.
@@ -2152,8 +2156,9 @@ impl ExtrudedFaceInfo {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use serde_json::json;
+
+    use super::*;
 
     #[test]
     fn circular_arc_winding_defaults_to_counterclockwise() {
