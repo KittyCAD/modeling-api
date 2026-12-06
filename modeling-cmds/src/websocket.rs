@@ -6,14 +6,14 @@ use parse_display_derive::{Display, FromStr};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "slog")]
-use slog::{Record, Serializer, KV};
+use slog::{KV, Record, Serializer};
 use uuid::Uuid;
 
 use crate::{
+    ModelingCmd,
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
     shared::{EngineErrorCode, ExportFile},
-    ModelingCmd,
 };
 
 /// The type of error sent by the KittyCAD API.
@@ -120,6 +120,27 @@ pub enum WebSocketRequest {
         request_id: Uuid,
         /// The KCL project to execute.
         project: crate::exec_kcl::KclProject,
+        /// Options for this execution. Omitted by one-shot clients.
+        #[serde(default, skip_serializing_if = "is_default_exec_kcl_params")]
+        params: crate::exec_kcl::ExecKclParams,
+    },
+    /// Execute only the edited sketch. Returns the sketch execution's KCL result.
+    #[cfg(feature = "exec-kcl")]
+    ExecKclSketch {
+        /// ID for this request.
+        request_id: Uuid,
+        /// The expected revision and edited source.
+        params: crate::exec_kcl::ExecKclSketchParams,
+    },
+    /// Evaluate an expression against the retained project without changing its revision.
+    #[cfg(feature = "exec-kcl")]
+    ExecKclExpression {
+        /// ID for this request.
+        request_id: Uuid,
+        /// Request ID of the current accepted project or sketch revision.
+        base_request_id: Uuid,
+        /// KCL source for the expression evaluation.
+        source: String,
     },
 }
 
@@ -129,10 +150,19 @@ impl WebSocketRequest {
     pub fn exec_kcl_project(
         request_id: Uuid,
         project: crate::exec_kcl::KclProject,
-        _params: crate::exec_kcl::ExecKclParams,
+        params: crate::exec_kcl::ExecKclParams,
     ) -> Self {
-        Self::ExecKclProject { request_id, project }
+        Self::ExecKclProject {
+            request_id,
+            project,
+            params,
+        }
     }
+}
+
+#[cfg(feature = "exec-kcl")]
+fn is_default_exec_kcl_params(params: &crate::exec_kcl::ExecKclParams) -> bool {
+    !params.retain_sketch_state
 }
 
 /// A sequence of modeling requests. If any request fails, following requests will not be tried.
