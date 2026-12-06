@@ -971,19 +971,26 @@
         ]
       },
       "AssemblyComponentPlacement": {
-        "description": "The placement of an item in an assembly. This is in the coordinate system of the assembly's parent. Translation should be applied before rotation.\n\nThis type describes both initial placements and the results of a solved assembly.",
+        "description": "The placement of an immediate child in its containing assembly's coordinate system. Apply the rotation to a point in the child's coordinate system, then add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
         "type": "object",
         "properties": {
-          "rotate_by": {
-            "description": "How to rotate the item. Applied after rotation.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Rotation"
-              }
-            ]
+          "rotation_matrix": {
+            "description": "The three rows of the unitless rotation matrix. Apply this matrix before adding the translation.",
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 3,
+            "maxItems": 3
           },
-          "translate_by": {
-            "description": "How to translate the item. Applied before rotation.",
+          "translation": {
+            "description": "The child's origin in the containing assembly's coordinate system. Each coordinate is in millimeters on the wire.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Point3d"
@@ -992,8 +999,8 @@
           }
         },
         "required": [
-          "rotate_by",
-          "translate_by"
+          "rotation_matrix",
+          "translation"
         ]
       },
       "AssemblyInstanceCreateInput": {
@@ -1023,18 +1030,18 @@
         ]
       },
       "AssemblyPose": {
-        "description": "A set of starting placements for one solve of an assembly definition.",
+        "description": "The placements of immediate children within an assembly definition.",
         "type": "object",
         "properties": {
           "placements": {
-            "description": "The starting placements of immediate children, keyed by their instance IDs.",
+            "description": "The placement of each specified child, keyed by its instance ID.",
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/AssemblyComponentPlacement"
             }
           },
           "pose_id": {
-            "description": "The client-assigned ID of the pose within the assembly definition.",
+            "description": "The ID of the pose within the assembly definition.",
             "type": "string",
             "format": "uuid"
           }
@@ -9269,7 +9276,7 @@
             ]
           },
           {
-            "description": "Solve an assembly definition from a selected pose and create an assembly instance. The new instance's ID is the ID of this command.",
+            "description": "Solve an assembly definition from a stored starting pose. Store the resulting pose under a new ID and return it with the solve status.",
             "type": "object",
             "properties": {
               "assembly_definition_id": {

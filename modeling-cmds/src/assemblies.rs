@@ -1,8 +1,8 @@
 //! Data types for assemblies and mates.
+
 use std::collections::HashMap;
 
 use bon::Builder;
-use kittycad_point::Point3d;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::{
     length_unit::LengthUnit,
     location::BodyLocation,
-    shared::{Rotation, WhichEdge},
+    shared::{Point3d, WhichEdge},
 };
 
 /// The direction used to orient an anchor on part geometry.
@@ -195,11 +195,11 @@ pub enum MateType {
     PointOnPlane {},
 }
 
-/// The placement of an item in an assembly.
-/// This is in the coordinate system of the assembly's parent.
-/// Translation should be applied before rotation.
+/// The placement of an immediate child in its containing assembly's coordinate system.
+/// Apply the rotation to a point in the child's coordinate system, **then** add the translation.
+/// The result is the point in the assembly's coordinate system.
 ///
-/// This type describes both initial placements and the results of a solved assembly.
+/// Used for starting poses and poses returned by the solver.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -207,12 +207,12 @@ pub enum MateType {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AssemblyComponentPlacement {
-    /// How to translate the item.
-    /// Applied before rotation.
-    pub translate_by: Point3d<LengthUnit>,
-    /// How to rotate the item.
-    /// Applied after rotation.
-    pub rotate_by: Rotation,
+    /// The three rows of the unitless rotation matrix.
+    /// Apply this matrix before adding the translation.
+    pub rotation_matrix: [[f64; 3]; 3],
+    /// The child's origin in the containing assembly's coordinate system.
+    /// Each coordinate is in millimeters on the wire.
+    pub translation: Point3d<LengthUnit>,
 }
 
 /// A reference to a specific anchor on a part instance.
@@ -231,7 +231,7 @@ pub struct QualifiedAnchorId {
     pub assembly_instance_id: Option<Uuid>,
 }
 
-/// A set of starting placements for one solve of an assembly definition.
+/// The placements of immediate children within an assembly definition.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -241,6 +241,24 @@ pub struct QualifiedAnchorId {
 pub struct AssemblyPose {
     /// The client-assigned ID of the pose within the assembly definition.
     pub pose_id: Uuid,
-    /// The starting placements of immediate children, keyed by their instance IDs.
+    /// The placement of each specified child, keyed by its instance ID.
     pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
+}
+
+/// The outcome reported by the engine after attempting to solve an assembly.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AssemblySolveStatus {
+    /// Every constraint error is within the allowed tolerance.
+    Satisfied,
+    /// The engine identified a set of constraints that cannot all be satisfied
+    /// by any placement of the assembly's instances.
+    Overconstrained,
+    /// The solver stopped after reaching its configured limit on attempts to adjust placements.
+    /// At least one constraint remains unmet at the returned pose. A satisfying pose may still exist.
+    AttemptLimit,
 }

@@ -2948,8 +2948,8 @@ define_modeling_cmd_enum! {
             pub params: AnchorCreateParams,
         }
 
-        /// Solve an assembly definition from a selected pose and create an assembly instance.
-        /// The new instance's ID is the ID of this command.
+        /// Solve an assembly definition from a stored starting pose.
+        /// Store the resulting pose under a new ID and return it with the solve status.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]

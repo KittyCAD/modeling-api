@@ -10,6 +10,7 @@ values = { k: myLegPart, ... }
 myDogAssembly = assembly(values,...){  // : AssemblyDefinition 
 
    myLegPartInstance = partInstance(values[k])   // : PartInstance 
+   myLegPartInstance2 = partInstance(values[k])   // : PartInstance 
 
    /// anchor costnructor on partInstances!  TODO
    // anchor: InstanceEdge, InstanceEdgeLocation, Orientation, .. -> Anchor
@@ -23,12 +24,39 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
    /// Next[MVP] 
    mateRelation(mate1, mate2, MateRelataion::Type) // : MateRelation 
    
+
+   // placement: @instance:  PartInstance | AssmeblyInstance 
+   //            translation : Point3d
+   //            rotation : RotationMatrix 
+   //            -> 
+   //            Placement 
+
+   // type RotationMatrix : [[number(Count);3]; 3]
+   leg1Placement = placement( myLegPartInstance,
+                             translation = [20mm, 0mm, 0mm],
+                             rotation = [
+                               [0, -1, 0],
+                               [1, 0, 0],
+                               [0, 0, 1]
+                               ],
+                             )
    /// Maybe[MVP]
-   // pose : [PartInstances | AssemblyInstance]  Map[Intance, Tranform] -> Pose 
-   // Tranform : Component Pos Rotation -> Tranform  (Data Constructor) smells like a view!
-   dogPose = pose(..) { 
-     // ...
-   } 
+   // pose : [Placement] -> Pose 
+   dogPose = pose([ 
+     leg1Placement, 
+     placement(
+         myLegPartInstance2,
+         translation = [-20mm, 0mm, 0mm],
+         rotation = [
+           [0, -1, 0],
+           [1, 0, 0],
+           [0, 0, 1]
+           ],
+         ), 
+
+    // more placements 
+    // ... 
+     ])
 
    // 1 and only one or more? 
    groundedElement = grounded(myLegPartInstance) // : ??? instance(s), !definition, anchor?, mate? 

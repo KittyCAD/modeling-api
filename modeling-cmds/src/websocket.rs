@@ -926,7 +926,11 @@ pub struct ModelingSessionData {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output;
+    use crate::{
+        assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
+        output,
+        shared::Point3d,
+    };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
 
@@ -1018,26 +1022,22 @@ mod tests {
             }),
         );
 
-        let rotation = serde_json::json!({
-            "axis": { "x": 0.0, "y": 0.0, "z": 1.0 },
-            "angle": { "unit": "degrees", "value": 0.0 },
-            "origin": { "type": "local" },
-        });
+        let rotation_matrix = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
         let pose = |pose_id, x: f64| {
             serde_json::json!({
                 "pose_id": pose_id,
                 "placements": {
                     (part_instance_id.to_string()): {
-                        "translate_by": { "x": x, "y": 0.0, "z": 0.0 },
-                        "rotate_by": rotation,
+                        "rotation_matrix": rotation_matrix,
+                        "translation": { "x": x, "y": 0.0, "z": 0.0 },
                     },
                     (second_part_instance_id.to_string()): {
-                        "translate_by": { "x": -x, "y": 0.0, "z": 0.0 },
-                        "rotate_by": rotation,
+                        "rotation_matrix": rotation_matrix,
+                        "translation": { "x": -x, "y": 0.0, "z": 0.0 },
                     },
                     (subassembly_instance_id.to_string()): {
-                        "translate_by": { "x": 0.0, "y": 0.0, "z": 0.0 },
-                        "rotate_by": rotation,
+                        "rotation_matrix": rotation_matrix,
+                        "translation": { "x": 0.0, "y": 0.0, "z": 0.0 },
                     },
                 },
             })
@@ -1085,7 +1085,8 @@ mod tests {
     fn assembly_solve_round_trip() {
         let assembly_definition_id = Uuid::from_u128(1);
         let starting_pose_id = Uuid::from_u128(2);
-        let solved_pose_id = Uuid::from_u128(3);
+        let result_pose_id = Uuid::from_u128(3);
+        let part_instance_id = Uuid::from_u128(4);
         let request = serde_json::json!({
             "type": "modeling_cmd_req",
             "cmd_id": REQ_ID,
@@ -1098,31 +1099,62 @@ mod tests {
         let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
         assert_json_eq(decoded, request);
 
-        let response = WebSocketResponse::success(
-            Some(REQ_ID),
-            OkWebSocketResponseData::Modeling {
-                modeling_response: output::AssemblySolve {
-                    pose_id: solved_pose_id,
-                }
-                .into(),
-            },
-        );
-        let expected = serde_json::json!({
-            "success": true,
-            "request_id": REQ_ID,
-            "resp": {
-                "type": "modeling",
-                "data": {
-                    "modeling_response": {
-                        "type": "assembly_solve",
-                        "data": { "pose_id": solved_pose_id },
+        let rotation_matrix = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+        let pose = AssemblyPose {
+            pose_id: result_pose_id,
+            placements: HashMap::from([(
+                part_instance_id,
+                AssemblyComponentPlacement {
+                    rotation_matrix,
+                    translation: Point3d {
+                        x: 20.0.into(),
+                        y: 1.0.into(),
+                        z: 0.0.into(),
                     },
+                },
+            )]),
+        };
+        let expected_pose = serde_json::json!({
+            "pose_id": result_pose_id,
+            "placements": {
+                (part_instance_id.to_string()): {
+                    "rotation_matrix": rotation_matrix,
+                    "translation": { "x": 20.0, "y": 1.0, "z": 0.0 },
                 },
             },
         });
-        let decoded: WebSocketResponse = serde_json::from_value(expected.clone()).unwrap();
-        assert_eq!(decoded, response);
-        assert_json_eq(response, expected);
+        for (status, expected_status) in [
+            (AssemblySolveStatus::Satisfied, "satisfied"),
+            (AssemblySolveStatus::Overconstrained, "overconstrained"),
+            (AssemblySolveStatus::AttemptLimit, "attempt_limit"),
+        ] {
+            let response = WebSocketResponse::success(
+                Some(REQ_ID),
+                OkWebSocketResponseData::Modeling {
+                    modeling_response: output::AssemblySolve {
+                        pose: pose.clone(),
+                        status,
+                    }
+                    .into(),
+                },
+            );
+            let expected = serde_json::json!({
+                "success": true,
+                "request_id": REQ_ID,
+                "resp": {
+                    "type": "modeling",
+                    "data": {
+                        "modeling_response": {
+                            "type": "assembly_solve",
+                            "data": { "pose": expected_pose, "status": expected_status },
+                        },
+                    },
+                },
+            });
+            let decoded: WebSocketResponse = serde_json::from_value(expected.clone()).unwrap();
+            assert_eq!(decoded, response);
+            assert_json_eq(response, expected);
+        }
     }
 
     #[test]
