@@ -416,6 +416,21 @@ pub enum CutType {
     Chamfer,
 }
 
+/// Geometry that bounds a planar surface.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum PlanarSurfaceTarget {
+    /// A closed, coplanar loop of body edges.
+    Edge {
+        /// Face API references for the edges in the loop.
+        specifier: Vec<EdgeSpecifier>,
+    },
+}
+
 /// What to use as a direction when one is needed (e.g. for an extrusion).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

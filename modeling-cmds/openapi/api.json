@@ -8599,16 +8599,16 @@
             ]
           },
           {
-            "description": "Create a planar surface bounded by the connection of various paths and curves. 'CreatePlanarSurface' modeling command.",
+            "description": "Create one planar surface from a closed, coplanar loop of body edges. The surface ID is the ID of this command.",
             "type": "object",
             "properties": {
-              "curve_ids": {
-                "description": "Which curves to create the planar surface(s) from. Curves must be provided in the order they are connected to each other They must form a closed loop, either by themselves or in a group",
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uuid"
-                }
+              "target": {
+                "description": "Geometry that bounds the surface.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanarSurfaceTarget"
+                  }
+                ]
               },
               "tolerance": {
                 "description": "Tolerance for the planar surface creation. Must be positive (i.e. greater than zero).",
@@ -8626,7 +8626,7 @@
               }
             },
             "required": [
-              "curve_ids",
+              "target",
               "tolerance",
               "type"
             ]
@@ -10006,6 +10006,36 @@
           "origin",
           "x_axis",
           "y_axis"
+        ]
+      },
+      "PlanarSurfaceTarget": {
+        "description": "Geometry that bounds a planar surface.",
+        "oneOf": [
+          {
+            "description": "A closed, coplanar loop of body edges.",
+            "type": "object",
+            "properties": {
+              "edge": {
+                "type": "object",
+                "properties": {
+                  "specifier": {
+                    "description": "Face API references for the edges in the loop.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/EdgeSpecifier"
+                    }
+                  }
+                },
+                "required": [
+                  "specifier"
+                ]
+              }
+            },
+            "required": [
+              "edge"
+            ],
+            "additionalProperties": false
+          }
         ]
       },
       "PlyStorage": {
