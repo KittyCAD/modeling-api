@@ -640,6 +640,20 @@ pub struct AnnotationTextOptions {
     pub point_size: u32,
 }
 
+/// What kind of cut to measure
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+pub enum AnnotationMbdDimensionCutType {
+    /// Flat cut
+    #[default]
+    Flat,
+    /// Fillet cut
+    Fillet,
+}
+
 /// Parameters for defining a specific MBD Leader Position within an Entity
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -661,6 +675,11 @@ pub enum AnnotationMbdLeaderPosition {
     /// Determines the position using the previous "from" position stepped back (projected) onto the
     /// planar entity (via planar projection or vector dot product)
     StepFrom {},
+
+    /// Measures the dimension from the given "from" face position and the deepest cut (cut depth)
+    CutDepthFrom {
+        cut_type: AnnotationMbdDimensionCutType,
+    },
 
     /// Used in dimension measurements for the to_entity_leader_pos field.
     /// Automatically determines which type of leader position to use.
