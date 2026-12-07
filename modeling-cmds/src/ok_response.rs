@@ -1437,9 +1437,10 @@ define_ok_modeling_cmd_response_enum! {
         /// The response from the `FeatureReport` command.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput, Builder)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        #[schemars(rename = "FeatureReportCommandResponse")]
         pub struct FeatureReport {
-            /// The design-for-manufacturing feature report as JSON.
-            pub report_json: String,
+            /// The design-for-manufacturing feature report.
+            pub report_json: zoo_manufacturing_types::features::FeatureReport,
         }
 
         /// The response from the 'OffsetSurface'.
@@ -1493,6 +1494,28 @@ mod tests {
     use serde_json::json;
 
     use super::OkModelingCmdResponse;
+
+    #[test]
+    fn feature_report_round_trips_as_an_object() {
+        let wire = json!({
+            "type": "feature_report",
+            "data": {
+                "report_json": {
+                    "faces": [{"id": 3, "uuid": null}],
+                    "features": {"holes": {}}
+                }
+            }
+        });
+        let response: OkModelingCmdResponse = serde_json::from_value(wire.clone()).unwrap();
+        let OkModelingCmdResponse::FeatureReport(response) = response else {
+            panic!("expected a typed feature report");
+        };
+        assert_eq!(response.report_json.faces[0].id.0, 3);
+        assert_eq!(
+            serde_json::to_value(OkModelingCmdResponse::from(response)).unwrap(),
+            wire
+        );
+    }
 
     #[test]
     fn orthographic_projection_geometry_and_source_variants_round_trip() {
