@@ -1,4 +1,4 @@
-
+// Solver version connected to the KCL version same way as Engine does today
 
 
 myBodyPart = part(dogBody) // : PartDefinition 
@@ -25,6 +25,8 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
    mateRelation(mate1, mate2, MateRelataion::Type) // : MateRelation 
    
 
+// Same as before above this line 
+
    // placement: @instance:  PartInstance | AssmeblyInstance 
    //            translation : Point3d
    //            rotation : RotationMatrix 
@@ -32,19 +34,20 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
    //            Placement 
 
    // type RotationMatrix : [[number(Count);3]; 3]
-   leg1Placement = placement( myLegPartInstance,
+   leg1Placement = placement(myLegPartInstance,
                              translation = [20mm, 0mm, 0mm],
-                             rotation = [
+                             rotation = [  // david: normalize
                                [0, -1, 0],
                                [1, 0, 0],
                                [0, 0, 1]
-                               ],
+                               ]
                              )
    /// Maybe[MVP]
    // pose : [Placement] -> Pose 
+   // invariants for inputs args (de-dup, conflicts) 
    dogPose = pose([ 
      leg1Placement, 
-     placement(
+     placement(  // draging in the UI changes this call 
          myLegPartInstance2,
          translation = [-20mm, 0mm, 0mm],
          rotation = [
@@ -56,11 +59,24 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
 
     // more placements 
     // ... 
-     ])
+     ]) (+) pose( 
+              // solver response in valid KCL syntax
+           )
+
+// Options: 
+// autohide/expand as part of Pose type and/or syntax "block" 
+// comment stream or binary compact format 
+
+// (+) read as update or tuple.right() call  
+
 
    // 1 and only one or more? 
    groundedElement = grounded(myLegPartInstance) // : ??? instance(s), !definition, anchor?, mate? 
 } 
+
+
+myDogAssembly.dogPose // refers to a pose inside an Assembly
+
 
 
 /// Open[MVP]
