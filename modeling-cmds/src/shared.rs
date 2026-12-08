@@ -20,6 +20,18 @@ pub mod safe_filepath;
 
 pub use crate::kcl_project::{KclFile, KclFileBuilder, KclProject, KclProjectBuilder};
 
+/// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "Compression.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum CompressionType {
+    /// Zstandard framing, detected by magic bytes `28 b5 2f fd`, around the complete MessagePack response.
+    Zstd,
+}
+
 /// Default tolerance values for modeling operations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -177,6 +189,217 @@ pub enum EntityReference {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         topology_fallback: Option<PrimitiveTopologyFallback>,
     },
+}
+
+/// An oriented planar coordinate frame in model space.
+///
+/// The axes must be finite, orthogonal unit vectors. The right-handed normal is
+/// `x_axis × y_axis`. A world point `p` has planar coordinates
+/// `(dot(p - origin, x_axis), dot(p - origin, y_axis))`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct PlanarFrame {
+    /// Finite origin in the session's current length unit.
+    pub origin: Point3d<LengthUnit>,
+    /// Dimensionless unit vector for the frame's positive X direction.
+    pub x_axis: Point3d<f64>,
+    /// Dimensionless unit vector for the frame's positive Y direction.
+    pub y_axis: Point3d<f64>,
+}
+
+/// Controls whether hidden projected curves are included in a projection response.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum ProjectionHiddenLineMode {
+    /// Return only visible projected curves.
+    VisibleOnly,
+    /// Return visible and hidden projected curves.
+    #[default]
+    IncludeHidden,
+}
+
+/// Visibility classification for a projected drawing curve.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum ProjectionCurveVisibility {
+    /// Visible in the requested projection.
+    Visible,
+    /// Hidden behind other projected model geometry.
+    Hidden,
+}
+
+/// Source topology and projection-local identification of a curve.
+///
+/// Topology indices address the body in the request, using the same BREP indices
+/// as `EntityGetPrimitiveIndex`. UUIDs identify topology in the current execution;
+/// clients use the artifact graph and KCL Face/Edge APIs to author references.
+/// Section, silhouette, and segment indices distinguish derived geometry within
+/// this projection result. They are not guaranteed stable after model/view edits
+/// or across engine versions, and must not be persisted as durable selectors.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum ProjectionCurveSource {
+    /// Projection of a BREP edge.
+    Edge {
+        /// Source edge UUID when available in the current execution.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edge_id: Option<Uuid>,
+        /// Source edge index on the requested body; always available.
+        edge_index: u32,
+        /// Section of this edge split where it crosses the view tangent condition.
+        section_index: u32,
+    },
+    /// View-dependent silhouette generated from a BREP face.
+    Silhouette {
+        /// Source face UUID when available in the current execution.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        face_id: Option<Uuid>,
+        /// Source face index on the requested body; always available.
+        face_index: u32,
+        /// Distinct silhouette component of this face in this projection.
+        silhouette_index: u32,
+    },
+}
+
+/// A bounded 2D line segment.
+///
+/// The consuming command defines the coordinate frame and length unit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct LineSegment2d {
+    /// Start point in local 2D coordinates.
+    pub start: Point2d<f64>,
+    /// End point in local 2D coordinates.
+    pub end: Point2d<f64>,
+}
+
+/// Direction of traversal around a planar curve, viewed from its positive normal.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum Winding {
+    /// Traverse counterclockwise, from local +X towards +Y.
+    #[default]
+    Counterclockwise,
+    /// Traverse clockwise, from local +X towards -Y.
+    Clockwise,
+}
+
+/// A bounded 2D circular arc.
+///
+/// The consuming command defines the coordinate frame and length unit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct CircularArc2d {
+    /// Arc center in local 2D coordinates.
+    pub origin: Point2d<f64>,
+    /// Positive arc radius in the same length unit as the center.
+    pub radius: f64,
+    /// Start angle in radians measured from local +X towards +Y.
+    pub start_angle: f64,
+    /// End angle in radians measured from local +X towards +Y.
+    pub end_angle: f64,
+    /// Direction of traversal from start_angle to end_angle. Defaults to counterclockwise.
+    /// A full circle has an angular sweep of 2 pi; equal angles mean zero sweep.
+    #[serde(default)]
+    #[builder(default)]
+    pub winding: Winding,
+}
+
+/// A bounded 2D NURBS curve.
+///
+/// The consuming command defines the coordinate frame and length unit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct Nurbs2d {
+    /// Non-homogeneous control points in local 2D coordinates.
+    pub control_points: Vec<Point2d<f64>>,
+    /// Positive weights, one per control point. Empty means all weights are 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub weights: Vec<f64>,
+    /// Full nondecreasing knot vector, with `control_points.len() + order` entries.
+    /// The active domain is `[knot_vector[order - 1], knot_vector[control_points.len()]]`.
+    pub knot_vector: Vec<f64>,
+    /// NURBS order (degree + 1), at least 2 and at most the control point count.
+    pub order: u32,
+}
+
+/// Bounded 2D geometry of a projected curve.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum ProjectionCurveGeometry {
+    /// Bounded line segment.
+    Line {
+        /// Line segment data.
+        #[serde(flatten)]
+        data: LineSegment2d,
+    },
+    /// Bounded circular arc.
+    CircularArc {
+        /// Circular arc data.
+        #[serde(flatten)]
+        data: CircularArc2d,
+    },
+    /// Bounded NURBS curve.
+    Nurbs {
+        /// NURBS curve data.
+        #[serde(flatten)]
+        data: Nurbs2d,
+    },
+}
+
+/// A projected curve with geometry, visibility, and source provenance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub struct ProjectionCurve {
+    /// Index of the split segment within its source section or silhouette.
+    /// Response-local only; clients can use array positions for picking IDs.
+    pub segment_index: u32,
+    /// Bounded 2D geometry.
+    pub geometry: ProjectionCurveGeometry,
+    /// Visible or hidden line classification.
+    pub visibility: ProjectionCurveVisibility,
+    /// Source topology/provenance.
+    pub source: ProjectionCurveSource,
 }
 
 /// What kind of cut to do
@@ -448,6 +671,31 @@ pub enum AnnotationMbdLeaderPosition {
     Auto {},
 }
 
+/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdToleranceDisplay {
+    ///Tolerance is displayed with plus/minus symbols (+/-/±)
+    #[default]
+    PlusMinus,
+    ///Tolerance is displayed with a min/max limit range (two values)
+    Limits,
+}
+
+impl AnnotationMbdToleranceDisplay {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
+}
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -486,9 +734,26 @@ pub struct AnnotationMbdBasicDimension {
     /// The explicitly defined dimension.
     /// Only required if the measurement is not automatically calculated.
     pub dimension: Option<f64>,
-    /// The tolerance of the dimension
+    /// Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
+    /// Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode.
+    /// Both values must be nonnegative. Use two identical values for a symmetric tolerance.
+    /// If provided, this field takes precedence over `tolerance`.
+    ///
+    /// For a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`,
+    /// giving a lower limit of `9.95` and an upper limit of `10.10`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerances: Option<[f64; 2]>,
+    /// Tolerance display type, defaults to PlusMinus
+    #[serde(default, skip_serializing_if = "AnnotationMbdToleranceDisplay::is_default")]
+    // Keep the default in the generated schema even though it is omitted on the wire.
+    #[schemars(skip_serializing_if = "AnnotationMbdToleranceDisplay::skip_schema_default")]
+    #[builder(default)]
+    pub tolerance_display: AnnotationMbdToleranceDisplay,
+    ///If provided, all content within the basic dimension is overridden by the given text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub override_text: Option<String>,
 }
 
 /// Parameters for defining an MBD Basic Dimension Annotation state which is measured between two positions in 3D
@@ -521,12 +786,13 @@ pub struct AnnotationBasicDimension {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_entity_id: Option<Uuid>,
 
-    /// Edge reference to use to measure the dimension from
+    /// Edge reference to use to measure the dimension to
     /// If both `to_entity_id` and `to_edge_reference` are provided, `to_edge_reference` takes precedence.
+    /// Note - If no "to" entity is provided, then a single leader is used to annotate the dimension.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_edge_reference: Option<EdgeSpecifier>,
 
-    /// Position within the entity to position the dimension leader from
+    /// Position within the entity to position the dimension leader to
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_entity_leader_pos: Option<AnnotationMbdLeaderPosition>,
 
@@ -537,6 +803,14 @@ pub struct AnnotationBasicDimension {
 
     /// Basic dimension parameters (symbol and tolerance)
     pub dimension: AnnotationMbdBasicDimension,
+
+    /// Prefix text which will appear before the basic dimension (a newline can be used to position text above)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
+
+    /// Suffix text which will appear after the basic dimension (a newline can be used to position text below)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<String>,
 
     /// Orientation plane.  The annotation will lie in this plane which is positioned about the leader position as its origin.
     pub plane_id: Uuid,
@@ -596,10 +870,10 @@ pub struct AnnotationFeatureControl {
     /// Set if this annotation is defining a datum
     pub defined_datum: Option<char>,
 
-    /// Prefix text which will appear before the basic dimension
+    /// Prefix text which will appear before the basic dimension (a newline can be used to position text above)
     pub prefix: Option<String>,
 
-    /// Suffix text which will appear after the basic dimension
+    /// Suffix text which will appear after the basic dimension (a newline can be used to position text below)
     pub suffix: Option<String>,
 
     /// Orientation plane.  The annotation will lie in this plane which is positioned about the leader position as its origin.
@@ -1395,6 +1669,8 @@ pub enum FileExportFormat {
     /// It is human readable, single file, and you can view the
     /// diff easily in a git commit.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// The OBJ file format. <https://en.wikipedia.org/wiki/Wavefront_.obj_file>
     /// It may or may not have an an attached material (mtl // mtllib) within the file,
     /// but we interact with it as if it does not.
@@ -1445,6 +1721,8 @@ pub enum FileImportFormat {
     Fbx,
     /// glTF 2.0.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// Autodesk Inventor part format.
     Inventor,
     /// Siemens NX part format.
@@ -1917,7 +2195,46 @@ impl ExtrudedFaceInfo {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    #[test]
+    fn circular_arc_winding_defaults_to_counterclockwise() {
+        let wire = json!({"origin": {"x": 0.0, "y": 0.0}, "radius": 5.0,
+            "start_angle": 0.0, "end_angle": std::f64::consts::FRAC_PI_2});
+        let arc: CircularArc2d = serde_json::from_value(wire).unwrap();
+        assert_eq!(arc.winding, Winding::Counterclockwise);
+
+        let built = CircularArc2d::builder()
+            .origin(arc.origin)
+            .radius(arc.radius)
+            .start_angle(arc.start_angle)
+            .end_angle(arc.end_angle)
+            .build();
+        assert_eq!(built.winding, Winding::Counterclockwise);
+        assert_eq!(serde_json::to_value(built).unwrap()["winding"], "counterclockwise");
+    }
+
+    #[test]
+    fn orthographic_projection_non_rational_nurbs_omits_weights() {
+        let wire = json!({"type": "nurbs", "control_points": [{"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 0.0}],
+            "knot_vector": [0.0, 0.0, 1.0, 1.0], "order": 2});
+        let parsed: crate::shared::ProjectionCurveGeometry = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+    }
+
+    #[test]
+    fn orthographic_projection_source_requires_topology_and_component_identity() {
+        for source in [
+            json!({"type": "edge", "section_index": 0}),
+            json!({"type": "edge", "edge_index": 2}),
+            json!({"type": "silhouette", "face_index": 2}),
+            json!({"type": "silhouette", "edge_index": 2, "silhouette_index": 0}),
+        ] {
+            assert!(serde_json::from_value::<ProjectionCurveSource>(source).is_err());
+        }
+    }
 
     #[test]
     fn test_angle_comparison() {

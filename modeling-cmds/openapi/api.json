@@ -344,9 +344,19 @@
             "format": "uint32",
             "minimum": 0
           },
+          "prefix": {
+            "nullable": true,
+            "description": "Prefix text which will appear before the basic dimension (a newline can be used to position text above)",
+            "type": "string"
+          },
+          "suffix": {
+            "nullable": true,
+            "description": "Suffix text which will appear after the basic dimension (a newline can be used to position text below)",
+            "type": "string"
+          },
           "to_edge_reference": {
             "nullable": true,
-            "description": "Edge reference to use to measure the dimension from If both `to_entity_id` and `to_edge_reference` are provided, `to_edge_reference` takes precedence.",
+            "description": "Edge reference to use to measure the dimension to If both `to_entity_id` and `to_edge_reference` are provided, `to_edge_reference` takes precedence. Note - If no \"to\" entity is provided, then a single leader is used to annotate the dimension.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/EdgeSpecifier"
@@ -361,7 +371,7 @@
           },
           "to_entity_leader_pos": {
             "nullable": true,
-            "description": "Position within the entity to position the dimension leader from",
+            "description": "Position within the entity to position the dimension leader to",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AnnotationMbdLeaderPosition"
@@ -495,12 +505,12 @@
           },
           "prefix": {
             "nullable": true,
-            "description": "Prefix text which will appear before the basic dimension",
+            "description": "Prefix text which will appear before the basic dimension (a newline can be used to position text above)",
             "type": "string"
           },
           "suffix": {
             "nullable": true,
-            "description": "Suffix text which will appear after the basic dimension",
+            "description": "Suffix text which will appear after the basic dimension (a newline can be used to position text below)",
             "type": "string"
           }
         },
@@ -657,6 +667,11 @@
             "type": "number",
             "format": "double"
           },
+          "override_text": {
+            "nullable": true,
+            "description": "If provided, all content within the basic dimension is overridden by the given text.",
+            "type": "string"
+          },
           "symbol": {
             "nullable": true,
             "description": "Type of symbol to use for this dimension (if required)",
@@ -668,9 +683,29 @@
           },
           "tolerance": {
             "nullable": true,
-            "description": "The tolerance of the dimension",
+            "description": "Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs",
             "type": "number",
             "format": "double"
+          },
+          "tolerance_display": {
+            "description": "Tolerance display type, defaults to PlusMinus",
+            "default": "plus_minus",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationMbdToleranceDisplay"
+              }
+            ]
+          },
+          "tolerances": {
+            "nullable": true,
+            "description": "Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode. Both values must be nonnegative. Use two identical values for a symmetric tolerance. If provided, this field takes precedence over `tolerance`.\n\nFor a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`, giving a lower limit of `9.95` and an upper limit of `10.10`.",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         }
       },
@@ -803,6 +838,25 @@
               "auto"
             ],
             "additionalProperties": false
+          }
+        ]
+      },
+      "AnnotationMbdToleranceDisplay": {
+        "description": "Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension",
+        "oneOf": [
+          {
+            "description": "Tolerance is displayed with plus/minus symbols (+/-/±)",
+            "type": "string",
+            "enum": [
+              "plus_minus"
+            ]
+          },
+          {
+            "description": "Tolerance is displayed with a min/max limit range (two values)",
+            "type": "string",
+            "enum": [
+              "limits"
+            ]
           }
         ]
       },
@@ -1473,6 +1527,18 @@
             ]
           }
         }
+      },
+      "CompressionType": {
+        "description": "Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.",
+        "oneOf": [
+          {
+            "description": "Zstandard framing, detected by magic bytes `28 b5 2f fd`, around the complete MessagePack response.",
+            "type": "string",
+            "enum": [
+              "zstd"
+            ]
+          }
+        ]
       },
       "CurveLocation": {
         "description": "Defines a unique location on curve geometry.",
@@ -2256,6 +2322,27 @@
           "request_id"
         ]
       },
+      "Export3dFormat": {
+        "description": "Formats accepted by the `Export3d` modeling command.",
+        "anyOf": [
+          {
+            "description": "Export the current scene using the geometry engine.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputFormat3d"
+              }
+            ]
+          },
+          {
+            "description": "Export a KCL project using a native CAD provider.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KclExportFormat"
+              }
+            ]
+          }
+        ]
+      },
       "ExtrudeMethod": {
         "description": "Extrusion method determining if the extrusion will be part of the existing object or an entirely new object.",
         "oneOf": [
@@ -2570,6 +2657,25 @@
           }
         ]
       },
+      "IgesImportTargetRepresentation": {
+        "description": "After importing, how should this model's data be represented?",
+        "oneOf": [
+          {
+            "description": "Mesh of 2D geometry",
+            "type": "string",
+            "enum": [
+              "mesh"
+            ]
+          },
+          {
+            "description": "Boundary representation",
+            "type": "string",
+            "enum": [
+              "brep"
+            ]
+          }
+        ]
+      },
       "ImageFormat": {
         "description": "Enum containing the variety of image formats snapshots may be exported to.",
         "oneOf": [
@@ -2752,6 +2858,53 @@
                 "type": "string",
                 "enum": [
                   "gltf"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "description": "Initial Graphics Exchange Specification (IGES) format.",
+            "type": "object",
+            "properties": {
+              "coords": {
+                "description": "Coordinate system of input data.\n\nDefaults to the [KittyCAD coordinate system].\n\n[KittyCAD coordinate system]: ../coord/constant.KITTYCAD.html",
+                "default": {
+                  "forward": {
+                    "axis": "y",
+                    "direction": "negative"
+                  },
+                  "up": {
+                    "axis": "z",
+                    "direction": "positive"
+                  }
+                },
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/System"
+                  }
+                ]
+              },
+              "split_closed_faces": {
+                "description": "Splits all closed faces into two open faces.\n\nDefaults to `false` but is implicitly `true` when importing into the engine.",
+                "default": false,
+                "type": "boolean"
+              },
+              "target_representation": {
+                "description": "What representation should be used for this file after it's imported?",
+                "default": "brep",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/IgesImportTargetRepresentation"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "iges"
                 ]
               }
             },
@@ -3088,6 +3241,35 @@
               "coords",
               "type",
               "units"
+            ]
+          }
+        ]
+      },
+      "KclExportFormat": {
+        "description": "Native formats exported from KCL source.",
+        "oneOf": [
+          {
+            "description": "SolidWorks part (`.sldprt`). Requires `Export3d.kcl_source`.",
+            "type": "object",
+            "properties": {
+              "default_length_unit": {
+                "nullable": true,
+                "description": "Fallback unit for source without an explicit default length unit.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UnitLength"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sldprt"
+                ]
+              }
+            },
+            "required": [
+              "type"
             ]
           }
         ]
@@ -4816,6 +4998,15 @@
             "description": "Export the scene to a file.\n\nThe response is a MsgPack-encoded message in a WebSocket binary frame.",
             "type": "object",
             "properties": {
+              "compression": {
+                "nullable": true,
+                "description": "Optional compression for the binary response. Defaults to uncompressed.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CompressionType"
+                  }
+                ]
+              },
               "entity_ids": {
                 "description": "IDs of the entities to be exported. If this is empty, then all entities are exported.",
                 "type": "array",
@@ -4828,13 +5019,13 @@
                 "description": "The file format to export to.",
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/OutputFormat3d"
+                    "$ref": "#/components/schemas/Export3dFormat"
                   }
                 ]
               },
               "kcl_source": {
                 "nullable": true,
-                "description": "KCL source to embed in formats that support source metadata.",
+                "description": "KCL source to embed or use for native exports. Required for native KCL formats.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/KclProject"
@@ -7350,6 +7541,58 @@
             ]
           },
           {
+            "description": "Compute an orthographic projection of one body without creating scene entities.\n\nThe engine computes silhouettes and visibility; the client owns drawing layout, styling, picking, and conversion of source topology into KCL references. Returned lengths are in millimeters, independent of the session's length unit. The viewer is on the positive `frame.x_axis × frame.y_axis` side looking along the negative normal.",
+            "type": "object",
+            "properties": {
+              "frame": {
+                "description": "Model-space projection frame. Sheet placement and drawing scale are client concerns.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanarFrame"
+                  }
+                ]
+              },
+              "hidden_lines": {
+                "nullable": true,
+                "description": "Hidden-line inclusion mode. If omitted, hidden curves are included.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProjectionHiddenLineMode"
+                  }
+                ]
+              },
+              "object_id": {
+                "description": "UUID of the BREP body to project. Other scene bodies do not occlude it.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "resolution": {
+                "nullable": true,
+                "description": "Silhouette sampling resolution. Must be at least 2; defaults to 19.",
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 2
+              },
+              "tolerance": {
+                "nullable": true,
+                "description": "Positive finite geometric tolerance in millimeters. Defaults to 0.00001.",
+                "type": "number",
+                "format": "double"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "compute_orthographic_projection"
+                ]
+              }
+            },
+            "required": [
+              "frame",
+              "object_id",
+              "type"
+            ]
+          },
+          {
             "description": "Take a snapshot of the current view.",
             "type": "object",
             "properties": {
@@ -9599,6 +9842,15 @@
                   }
                 ]
               },
+              "tessellation": {
+                "nullable": true,
+                "description": "Settings used when generating a mesh from CAD surfaces.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TessellationOptions"
+                  }
+                ]
+              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -9648,6 +9900,15 @@
                   }
                 ]
               },
+              "tessellation": {
+                "nullable": true,
+                "description": "Tessellation to use when this export needs to generate a display mesh.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TessellationOptions"
+                  }
+                ]
+              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -9667,6 +9928,48 @@
             ]
           },
           {
+            "description": "Initial Graphics Exchange Specification (IGES) format.",
+            "type": "object",
+            "properties": {
+              "coords": {
+                "description": "Coordinate system of output data.\n\nDefaults to the [KittyCAD coordinate system].\n\n[KittyCAD coordinate system]: ../coord/constant.KITTYCAD.html",
+                "default": {
+                  "forward": {
+                    "axis": "y",
+                    "direction": "negative"
+                  },
+                  "up": {
+                    "axis": "z",
+                    "direction": "positive"
+                  }
+                },
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/System"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "iges"
+                ]
+              },
+              "units": {
+                "description": "Export length unit.\n\nDefaults to meters.",
+                "default": "m",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UnitLength"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
             "description": "Wavefront OBJ format.",
             "type": "object",
             "properties": {
@@ -9675,6 +9978,15 @@
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/System"
+                  }
+                ]
+              },
+              "tessellation": {
+                "nullable": true,
+                "description": "Settings used when generating a mesh from CAD surfaces.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TessellationOptions"
                   }
                 ]
               },
@@ -9724,6 +10036,15 @@
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/PlyStorage"
+                  }
+                ]
+              },
+              "tessellation": {
+                "nullable": true,
+                "description": "Settings used when generating a mesh from CAD surfaces.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TessellationOptions"
                   }
                 ]
               },
@@ -9849,6 +10170,15 @@
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/StlStorage"
+                  }
+                ]
+              },
+              "tessellation": {
+                "nullable": true,
+                "description": "Settings used when generating a mesh from CAD surfaces.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TessellationOptions"
                   }
                 ]
               },
@@ -10379,6 +10709,41 @@
           }
         }
       },
+      "PlanarFrame": {
+        "description": "An oriented planar coordinate frame in model space.\n\nThe axes must be finite, orthogonal unit vectors. The right-handed normal is `x_axis × y_axis`. A world point `p` has planar coordinates `(dot(p - origin, x_axis), dot(p - origin, y_axis))`.",
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "Finite origin in the session's current length unit.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          },
+          "x_axis": {
+            "description": "Dimensionless unit vector for the frame's positive X direction.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          },
+          "y_axis": {
+            "description": "Dimensionless unit vector for the frame's positive Y direction.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point3d"
+              }
+            ]
+          }
+        },
+        "required": [
+          "origin",
+          "x_axis",
+          "y_axis"
+        ]
+      },
       "PlyStorage": {
         "description": "The storage for the output PLY file.",
         "oneOf": [
@@ -10521,6 +10886,25 @@
             },
             "required": [
               "type"
+            ]
+          }
+        ]
+      },
+      "ProjectionHiddenLineMode": {
+        "description": "Controls whether hidden projected curves are included in a projection response.",
+        "oneOf": [
+          {
+            "description": "Return only visible projected curves.",
+            "type": "string",
+            "enum": [
+              "visible_only"
+            ]
+          },
+          {
+            "description": "Return visible and hidden projected curves.",
+            "type": "string",
+            "enum": [
+              "include_hidden"
             ]
           }
         ]
@@ -11047,6 +11431,40 @@
           "forward",
           "up"
         ]
+      },
+      "TessellationMode": {
+        "description": "Selects the purpose of the generated mesh.",
+        "oneOf": [
+          {
+            "description": "Generate a mesh for visualization.",
+            "type": "string",
+            "enum": [
+              "visual"
+            ]
+          },
+          {
+            "description": "Generate a mesh with the accurate tessellation settings.",
+            "type": "string",
+            "enum": [
+              "accurate"
+            ]
+          }
+        ]
+      },
+      "TessellationOptions": {
+        "description": "Controls mesh generation for mesh exports.",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "Tessellation mode. Defaults to accurate.",
+            "default": "accurate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TessellationMode"
+              }
+            ]
+          }
+        }
       },
       "Tolerance": {
         "description": "Default tolerance values for modeling operations.",
