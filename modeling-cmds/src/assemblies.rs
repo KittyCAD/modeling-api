@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     length_unit::LengthUnit,
-    location::BodyLocation,
+    location::AnchorLocation,
     shared::{Point3d, WhichEdge},
 };
 
@@ -73,7 +73,7 @@ pub struct AssemblyInstanceCreateParams {
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AnchorCreateParams {
     /// Where to place the anchor
-    pub location: BodyLocation,
+    pub location: AnchorLocation,
 
     /// How to orient the anchor
     pub orientation: AnchorOrientation,

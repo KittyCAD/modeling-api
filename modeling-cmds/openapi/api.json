@@ -47,7 +47,7 @@
             "description": "Where to place the anchor",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BodyLocation"
+                "$ref": "#/components/schemas/AnchorLocation"
               }
             ]
           },
@@ -71,6 +71,78 @@
         "required": [
           "location",
           "orientation"
+        ]
+      },
+      "AnchorLocation": {
+        "description": "The location of an anchor specified using a face or edge.",
+        "oneOf": [
+          {
+            "description": "A specific location on a specific face.",
+            "type": "object",
+            "properties": {
+              "face": {
+                "type": "object",
+                "properties": {
+                  "face_id": {
+                    "description": "A specific face.",
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "location": {
+                    "description": "A specific location on the face.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/SurfaceLocation"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "face_id",
+                  "location"
+                ]
+              }
+            },
+            "required": [
+              "face"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "A specific location on a specific edge. Useful for getting at a vertex.",
+            "type": "object",
+            "properties": {
+              "edge": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "description": "A specific location on the edge.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/CurveLocation"
+                      }
+                    ]
+                  },
+                  "which_edge": {
+                    "description": "A specific edge.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/WhichEdge"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "location",
+                  "which_edge"
+                ]
+              }
+            },
+            "required": [
+              "edge"
+            ],
+            "additionalProperties": false
+          }
         ]
       },
       "AnchorOrientation": {
@@ -1159,78 +1231,6 @@
             "enum": [
               "tangent"
             ]
-          }
-        ]
-      },
-      "BodyLocation": {
-        "description": "Somewhere specific on a 3D body. Could be used to create an anchor, and potentially other purposes in the future.",
-        "oneOf": [
-          {
-            "description": "A specific location on a specific face.",
-            "type": "object",
-            "properties": {
-              "face": {
-                "type": "object",
-                "properties": {
-                  "face_id": {
-                    "description": "A specific face.",
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "location": {
-                    "description": "A specific location on the face.",
-                    "allOf": [
-                      {
-                        "$ref": "#/components/schemas/SurfaceLocation"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "face_id",
-                  "location"
-                ]
-              }
-            },
-            "required": [
-              "face"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "description": "A specific location on a specific edge. Useful for getting at a vertex.",
-            "type": "object",
-            "properties": {
-              "edge": {
-                "type": "object",
-                "properties": {
-                  "location": {
-                    "description": "A specific location on the edge.",
-                    "allOf": [
-                      {
-                        "$ref": "#/components/schemas/CurveLocation"
-                      }
-                    ]
-                  },
-                  "which_edge": {
-                    "description": "A specific edge.",
-                    "allOf": [
-                      {
-                        "$ref": "#/components/schemas/WhichEdge"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "location",
-                  "which_edge"
-                ]
-              }
-            },
-            "required": [
-              "edge"
-            ],
-            "additionalProperties": false
           }
         ]
       },

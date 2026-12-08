@@ -48,15 +48,14 @@ pub enum SurfaceLocation {
     // Centroid,
 }
 
-/// Somewhere specific on a 3D body.
-/// Could be used to create an anchor, and potentially other purposes in the future.
+/// The location of an anchor specified using a face or edge.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Location.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub enum BodyLocation {
+pub enum AnchorLocation {
     /// A specific location on a specific face.
     Face {
         /// A specific face.
