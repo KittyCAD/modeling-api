@@ -41,7 +41,7 @@ pub enum AnchorOrientation {
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct PartInstanceCreateInput {
+pub struct PartInstanceCreateParams {
     /// The client-assigned ID of the new part instance.
     pub part_instance_id: Uuid,
     /// The part definition to use for the new part instance.
@@ -55,7 +55,7 @@ pub struct PartInstanceCreateInput {
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct AssemblyInstanceCreateInput {
+pub struct AssemblyInstanceCreateParams {
     /// The client-assigned ID of the new assembly instance.
     pub assembly_instance_id: Uuid,
     /// The child assembly definition to instantiate.

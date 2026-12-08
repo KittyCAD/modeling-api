@@ -21,7 +21,7 @@ define_modeling_cmd_enum! {
 
         use crate::{
             assemblies::{
-                AnchorCreateParams, AssemblyInstanceCreateInput, AssemblyPose, Mate, PartInstanceCreateInput,
+                AnchorCreateParams, AssemblyInstanceCreateParams, AssemblyPose, Mate, PartInstanceCreateParams,
                 QualifiedAnchorId,
             },
             format::{Export3dFormat, OutputFormat2d, OutputFormat3d},
@@ -3024,10 +3024,10 @@ define_modeling_cmd_enum! {
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblyDefinitionCreate {
             /// Part instances to create as immediate children of the definition.
-            pub part_instances: Vec<PartInstanceCreateInput>,
+            pub part_instances: Vec<PartInstanceCreateParams>,
 
             /// Assembly instances to create as immediate children of the definition.
-            pub assembly_instances: Vec<AssemblyInstanceCreateInput>,
+            pub assembly_instances: Vec<AssemblyInstanceCreateParams>,
 
             /// ID of the immediate child instance to hold fixed during solving.
             pub grounded_instance_id: Uuid,

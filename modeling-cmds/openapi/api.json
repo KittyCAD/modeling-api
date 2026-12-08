@@ -1057,7 +1057,7 @@
           "translation"
         ]
       },
-      "AssemblyInstanceCreateInput": {
+      "AssemblyInstanceCreateParams": {
         "description": "An assembly instance to create as an immediate child of an assembly definition.",
         "type": "object",
         "properties": {
@@ -9587,7 +9587,7 @@
                 "description": "Assembly instances to create as immediate children of the definition.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/AssemblyInstanceCreateInput"
+                  "$ref": "#/components/schemas/AssemblyInstanceCreateParams"
                 }
               },
               "grounded_instance_id": {
@@ -9606,7 +9606,7 @@
                 "description": "Part instances to create as immediate children of the definition.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/PartInstanceCreateInput"
+                  "$ref": "#/components/schemas/PartInstanceCreateParams"
                 }
               },
               "poses": {
@@ -10240,7 +10240,7 @@
           }
         ]
       },
-      "PartInstanceCreateInput": {
+      "PartInstanceCreateParams": {
         "description": "A part instance to create as an immediate child of an assembly definition.",
         "type": "object",
         "properties": {
