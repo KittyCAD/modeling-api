@@ -1093,7 +1093,8 @@ mod tests {
             "cmd": {
                 "type": "assembly_solve",
                 "assembly_definition_id": assembly_definition_id,
-                "pose_id": starting_pose_id,
+                "pose_id_initial": starting_pose_id,
+                "pose_id_result": result_pose_id,
             },
         });
         let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
@@ -1132,6 +1133,7 @@ mod tests {
                 Some(REQ_ID),
                 OkWebSocketResponseData::Modeling {
                     modeling_response: output::AssemblySolve {
+                        pose_id_initial: starting_pose_id,
                         pose: pose.clone(),
                         status,
                     }
@@ -1146,7 +1148,11 @@ mod tests {
                     "data": {
                         "modeling_response": {
                             "type": "assembly_solve",
-                            "data": { "pose": expected_pose, "status": expected_status },
+                            "data": {
+                                "pose_id_initial": starting_pose_id,
+                                "pose": expected_pose,
+                                "status": expected_status,
+                            },
                         },
                     },
                 },

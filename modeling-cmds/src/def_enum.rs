@@ -2949,7 +2949,7 @@ define_modeling_cmd_enum! {
         }
 
         /// Solve an assembly definition from a stored starting pose.
-        /// Store the resulting pose under a new ID and return it with the solve status.
+        /// Store the resulting pose under the client-assigned ID and return the pose with the solve status.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -2960,7 +2960,10 @@ define_modeling_cmd_enum! {
             pub assembly_definition_id: Uuid,
 
             /// The starting pose in that definition.
-            pub pose_id: Uuid,
+            pub pose_id_initial: Uuid,
+
+            /// The client-assigned ID for the resulting pose in that definition.
+            pub pose_id_result: Uuid,
         }
 
         /// Define a part.

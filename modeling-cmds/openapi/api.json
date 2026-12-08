@@ -971,7 +971,7 @@
         ]
       },
       "AssemblyComponentPlacement": {
-        "description": "The placement of an immediate child in its containing assembly's coordinate system. Apply the rotation to a point in the child's coordinate system, then add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
+        "description": "The placement of an immediate child in its containing assembly's coordinate system. Apply the rotation to a point in the child's coordinate system, **then** add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
         "type": "object",
         "properties": {
           "rotation_matrix": {
@@ -1041,7 +1041,7 @@
             }
           },
           "pose_id": {
-            "description": "The ID of the pose within the assembly definition.",
+            "description": "The client-assigned ID of the pose within the assembly definition.",
             "type": "string",
             "format": "uuid"
           }
@@ -9276,7 +9276,7 @@
             ]
           },
           {
-            "description": "Solve an assembly definition from a stored starting pose. Store the resulting pose under a new ID and return it with the solve status.",
+            "description": "Solve an assembly definition from a stored starting pose. Store the resulting pose under the client-assigned ID and return the pose with the solve status.",
             "type": "object",
             "properties": {
               "assembly_definition_id": {
@@ -9284,8 +9284,13 @@
                 "type": "string",
                 "format": "uuid"
               },
-              "pose_id": {
+              "pose_id_initial": {
                 "description": "The starting pose in that definition.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "pose_id_result": {
+                "description": "The client-assigned ID for the resulting pose in that definition.",
                 "type": "string",
                 "format": "uuid"
               },
@@ -9298,7 +9303,8 @@
             },
             "required": [
               "assembly_definition_id",
-              "pose_id",
+              "pose_id_initial",
+              "pose_id_result",
               "type"
             ]
           },

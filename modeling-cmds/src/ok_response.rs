@@ -1479,7 +1479,9 @@ define_ok_modeling_cmd_response_enum! {
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct AssemblySolve {
-            /// The pose at the end of the solve, stored under a new ID in the requested assembly definition.
+            /// The ID of the starting pose supplied as `pose_id_initial` in the request.
+            pub pose_id_initial: Uuid,
+            /// The resulting pose, stored under the request's `pose_id_result` in the assembly definition.
             pub pose: crate::assemblies::AssemblyPose,
             /// The outcome selected by the engine.
             pub status: crate::assemblies::AssemblySolveStatus,
