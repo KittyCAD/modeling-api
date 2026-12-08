@@ -15,7 +15,7 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
    /// anchor costnructor on partInstances!  TODO
    // anchor: InstanceEdge, InstanceEdgeLocation, Orientation, .. -> Anchor
    // anchor: InstanceFace, InstanceFaceLocation, Orientation, .. -> Anchor
-   // anchor: Instance, Tranform .. -> Anchor
+   // anchor: Instance, Transform .. -> Anchor
    anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Edge::EdgeEnd,  ... )  // : Anchor 
    anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Circle::Center,  ... )  // : Anchor 
 
