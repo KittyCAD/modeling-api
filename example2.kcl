@@ -27,7 +27,7 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
 
 // Same as before above this line 
 
-   // placement: @instance:  PartInstance | AssmeblyInstance 
+   // placement: @instance:  PartInstance | AssemblyInstance
    //            translation : Point3d
    //            rotation : RotationMatrix 
    //            -> 
@@ -47,7 +47,7 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
    // invariants for inputs args (de-dup, conflicts) 
    dogPose = pose([ 
      leg1Placement, 
-     placement(  // draging in the UI changes this call 
+     placement(  // dragging in the UI changes this call
          myLegPartInstance2,
          translation = [-20mm, 0mm, 0mm],
          rotation = [
