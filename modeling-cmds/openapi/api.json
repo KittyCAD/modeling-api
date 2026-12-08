@@ -9079,6 +9079,11 @@
                   }
                 ]
               },
+              "studio_viewport": {
+                "nullable": true,
+                "description": "Include offline Studio viewport data, including hidden bodies and their IDs,\nnative selection topology, and sketch frames. Applies to full-scene visual\nexports with geometry UUIDs, sketches, and regions enabled.",
+                "type": "boolean"
+              },
               "tessellation": {
                 "nullable": true,
                 "description": "Tessellation to use when this export needs to generate a display mesh.",
