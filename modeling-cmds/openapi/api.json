@@ -482,9 +482,29 @@
           },
           "tolerance": {
             "nullable": true,
-            "description": "The tolerance of the dimension",
+            "description": "Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs",
             "type": "number",
             "format": "double"
+          },
+          "tolerance_display": {
+            "description": "Tolerance display type, defaults to PlusMinus",
+            "default": "plus_minus",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationMbdToleranceDisplay"
+              }
+            ]
+          },
+          "tolerances": {
+            "nullable": true,
+            "description": "Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode. Both values must be nonnegative. Use two identical values for a symmetric tolerance. If provided, this field takes precedence over `tolerance`.\n\nFor a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`, giving a lower limit of `9.95` and an upper limit of `10.10`.",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         }
       },
@@ -617,6 +637,25 @@
               "auto"
             ],
             "additionalProperties": false
+          }
+        ]
+      },
+      "AnnotationMbdToleranceDisplay": {
+        "description": "Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension",
+        "oneOf": [
+          {
+            "description": "Tolerance is displayed with plus/minus symbols (+/-/±)",
+            "type": "string",
+            "enum": [
+              "plus_minus"
+            ]
+          },
+          {
+            "description": "Tolerance is displayed with a min/max limit range (two values)",
+            "type": "string",
+            "enum": [
+              "limits"
+            ]
           }
         ]
       },
