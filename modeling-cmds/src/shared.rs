@@ -671,6 +671,31 @@ pub enum AnnotationMbdLeaderPosition {
     Auto {},
 }
 
+/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdToleranceDisplay {
+    ///Tolerance is displayed with plus/minus symbols (+/-/±)
+    #[default]
+    PlusMinus,
+    ///Tolerance is displayed with a min/max limit range (two values)
+    Limits,
+}
+
+impl AnnotationMbdToleranceDisplay {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
+}
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -709,9 +734,23 @@ pub struct AnnotationMbdBasicDimension {
     /// The explicitly defined dimension.
     /// Only required if the measurement is not automatically calculated.
     pub dimension: Option<f64>,
-    /// The tolerance of the dimension
+    /// Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
+    /// Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode.
+    /// Both values must be nonnegative. Use two identical values for a symmetric tolerance.
+    /// If provided, this field takes precedence over `tolerance`.
+    ///
+    /// For a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`,
+    /// giving a lower limit of `9.95` and an upper limit of `10.10`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerances: Option<[f64; 2]>,
+    /// Tolerance display type, defaults to PlusMinus
+    #[serde(default, skip_serializing_if = "AnnotationMbdToleranceDisplay::is_default")]
+    // Keep the default in the generated schema even though it is omitted on the wire.
+    #[schemars(skip_serializing_if = "AnnotationMbdToleranceDisplay::skip_schema_default")]
+    #[builder(default)]
+    pub tolerance_display: AnnotationMbdToleranceDisplay,
     ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
@@ -1630,6 +1669,8 @@ pub enum FileExportFormat {
     /// It is human readable, single file, and you can view the
     /// diff easily in a git commit.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// The OBJ file format. <https://en.wikipedia.org/wiki/Wavefront_.obj_file>
     /// It may or may not have an an attached material (mtl // mtllib) within the file,
     /// but we interact with it as if it does not.
@@ -1680,6 +1721,8 @@ pub enum FileImportFormat {
     Fbx,
     /// glTF 2.0.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// Autodesk Inventor part format.
     Inventor,
     /// Siemens NX part format.
@@ -2152,8 +2195,9 @@ impl ExtrudedFaceInfo {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use serde_json::json;
+
+    use super::*;
 
     #[test]
     fn circular_arc_winding_defaults_to_counterclockwise() {
