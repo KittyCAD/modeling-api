@@ -928,11 +928,13 @@ pub struct ModelingSessionData {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::FRAC_1_SQRT_2;
+
     use super::*;
     use crate::{
         assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
         output,
-        shared::Point3d,
+        shared::{Point3d, Quaternion},
     };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
@@ -1025,21 +1027,21 @@ mod tests {
             }),
         );
 
-        let rotation_matrix = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+        let rotation = serde_json::json!({ "x": 0.0, "y": 0.0, "z": 0.70710677, "w": 0.70710677 });
         let pose = |pose_id, x: f64| {
             serde_json::json!({
                 "pose_id": pose_id,
                 "placements": {
                     (part_instance_id.to_string()): {
-                        "rotation_matrix": rotation_matrix,
+                        "rotation": rotation,
                         "translation": { "x": x, "y": 0.0, "z": 0.0 },
                     },
                     (second_part_instance_id.to_string()): {
-                        "rotation_matrix": rotation_matrix,
+                        "rotation": rotation,
                         "translation": { "x": -x, "y": 0.0, "z": 0.0 },
                     },
                     (subassembly_instance_id.to_string()): {
-                        "rotation_matrix": rotation_matrix,
+                        "rotation": rotation,
                         "translation": { "x": 0.0, "y": 0.0, "z": 0.0 },
                     },
                 },
@@ -1103,13 +1105,17 @@ mod tests {
         let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
         assert_json_eq(decoded, request);
 
-        let rotation_matrix = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
         let pose = AssemblyPose {
             pose_id: result_pose_id,
             placements: HashMap::from([(
                 part_instance_id,
                 AssemblyComponentPlacement {
-                    rotation_matrix,
+                    rotation: Quaternion {
+                        x: 0.0,
+                        y: 0.0,
+                        z: FRAC_1_SQRT_2,
+                        w: FRAC_1_SQRT_2,
+                    },
                     translation: Point3d {
                         x: 20.0.into(),
                         y: 1.0.into(),
@@ -1122,7 +1128,7 @@ mod tests {
             "pose_id": result_pose_id,
             "placements": {
                 (part_instance_id.to_string()): {
-                    "rotation_matrix": rotation_matrix,
+                    "rotation": { "x": 0.0, "y": 0.0, "z": 0.70710677, "w": 0.70710677 },
                     "translation": { "x": 20.0, "y": 1.0, "z": 0.0 },
                 },
             },

@@ -1100,20 +1100,13 @@
         "description": "The placement of an immediate child in its containing assembly's coordinate system. Apply the rotation to a point in the child's coordinate system, **then** add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
         "type": "object",
         "properties": {
-          "rotation_matrix": {
-            "description": "The three rows of the unitless rotation matrix. Apply this matrix before adding the translation.",
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number",
-                "format": "double"
-              },
-              "minItems": 3,
-              "maxItems": 3
-            },
-            "minItems": 3,
-            "maxItems": 3
+          "rotation": {
+            "description": "Unit quaternion with scalar coefficient `w` and vector coefficients `x`, `y`, and `z`. All four coefficients are `f32`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Point4d"
+              }
+            ]
           },
           "translation": {
             "description": "The child's origin in the containing assembly's coordinate system. Each coordinate is in millimeters on the wire.",
@@ -1125,7 +1118,7 @@
           }
         },
         "required": [
-          "rotation_matrix",
+          "rotation",
           "translation"
         ]
       },

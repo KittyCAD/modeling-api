@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::{
     length_unit::LengthUnit,
     location::AnchorLocation,
-    shared::{Point3d, WhichEdge},
+    shared::{Point3d, Quaternion, WhichEdge},
 };
 
 /// The direction used to orient an anchor on part geometry.
@@ -207,9 +207,9 @@ pub enum MateType {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AssemblyComponentPlacement {
-    /// The three rows of the unitless rotation matrix.
-    /// Apply this matrix before adding the translation.
-    pub rotation_matrix: [[f64; 3]; 3],
+    /// Unit quaternion with scalar coefficient `w` and vector coefficients `x`, `y`, and `z`.
+    /// All four coefficients are `f32`.
+    pub rotation: Quaternion,
     /// The child's origin in the containing assembly's coordinate system.
     /// Each coordinate is in millimeters on the wire.
     pub translation: Point3d<LengthUnit>,
