@@ -51,10 +51,6 @@ jobs:
             # Needed because GitHub actions checks out "synthetic merge commit" by default.
             # This gets us the actual HEAD ref we deal with normally.
             ref: ${{ github.head_ref }}
-        - name: Install Python 3.12 development libraries
-          run: |
-            sudo apt-get update
-            sudo apt-get install -y python3.12-dev
         - name: Install Rust
           uses: dtolnay/rust-toolchain@stable
         - uses: taiki-e/install-action@cargo-llvm-cov
