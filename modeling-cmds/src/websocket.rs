@@ -95,6 +95,9 @@ pub enum TopologyKind {
 pub enum ChangeCoverage {
     /// Positive face correspondence only. Missing links cannot imply removal.
     LiveFaceCorrespondence,
+    /// All changes to tracked input face identities, including ownership and removals.
+    /// Unlisted input faces retain their identity and ownership.
+    FaceIdentityChanges,
     /// All changes to the modeled topology.
     Complete,
 }
@@ -1050,7 +1053,7 @@ mod tests {
         let response =
             OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
         let report = ChangeReport {
-            coverage: ChangeCoverage::LiveFaceCorrespondence,
+            coverage: ChangeCoverage::FaceIdentityChanges,
             changes: vec![],
         };
         let single = OkWebSocketResponseData::Modeling {
@@ -1059,6 +1062,7 @@ mod tests {
         };
         let wire = serde_json::to_value(&single).unwrap();
         assert_eq!(wire["data"]["change_report"]["changes"], serde_json::json!([]));
+        assert_eq!(wire["data"]["change_report"]["coverage"], "face_identity_changes");
         assert_eq!(serde_json::from_value::<OkWebSocketResponseData>(wire).unwrap(), single);
 
         for change_report in [None, Some(report)] {
