@@ -89,25 +89,12 @@ pub enum TopologyKind {
     Segment,
 }
 
-/// The observations a producer can make about an operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ChangeCoverage {
-    /// Positive face correspondence only. Missing links cannot imply removal.
-    LiveFaceCorrespondence,
-    /// All changes to tracked input face identities, including ownership and removals.
-    /// Unlisted input faces retain their identity and ownership.
-    FaceIdentityChanges,
-    /// All changes to the modeled topology.
-    Complete,
-}
-
-/// Topology observations from a successful operation.
+/// Topology changes within the command's documented reporting scope.
+///
+/// An absent report makes no guarantee about the operation's topology changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ChangeReport {
-    /// Scope of observations. An absent report conveys no coverage.
-    pub coverage: ChangeCoverage,
-    /// Observed changes within the scope of the report.
+    /// An empty list means no changes within the command's reporting scope.
     pub changes: Vec<TopologyChange>,
 }
 
@@ -1052,17 +1039,13 @@ mod tests {
     fn empty_change_report_is_distinct_from_missing_in_success_responses() {
         let response =
             OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
-        let report = ChangeReport {
-            coverage: ChangeCoverage::FaceIdentityChanges,
-            changes: vec![],
-        };
+        let report = ChangeReport { changes: vec![] };
         let single = OkWebSocketResponseData::Modeling {
             modeling_response: response.clone(),
             change_report: Some(report.clone()),
         };
         let wire = serde_json::to_value(&single).unwrap();
-        assert_eq!(wire["data"]["change_report"]["changes"], serde_json::json!([]));
-        assert_eq!(wire["data"]["change_report"]["coverage"], "face_identity_changes");
+        assert_eq!(wire["data"]["change_report"], serde_json::json!({ "changes": [] }));
         assert_eq!(serde_json::from_value::<OkWebSocketResponseData>(wire).unwrap(), single);
 
         for change_report in [None, Some(report)] {
