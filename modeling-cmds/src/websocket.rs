@@ -6,14 +6,14 @@ use parse_display_derive::{Display, FromStr};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "slog")]
-use slog::{KV, Record, Serializer};
+use slog::{Record, Serializer, KV};
 use uuid::Uuid;
 
 use crate::{
-    ModelingCmd,
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
     shared::{EngineErrorCode, ExportFile},
+    ModelingCmd,
 };
 
 /// The type of error sent by the KittyCAD API.
