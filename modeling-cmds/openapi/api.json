@@ -1927,6 +1927,42 @@
           "request_id"
         ]
       },
+      "ExecKclParams": {
+        "description": "Options for executing a KCL project.",
+        "type": "object",
+        "properties": {
+          "retain_sketch_state": {
+            "description": "Retain interpreter memory on this modeling connection for sketch-only edits.",
+            "type": "boolean"
+          }
+        }
+      },
+      "ExecKclSketchParams": {
+        "description": "Re-execute one sketch against the previous accepted revision on this connection.",
+        "type": "object",
+        "properties": {
+          "base_request_id": {
+            "description": "Request ID of the full execution or last accepted edit.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "sketch_id": {
+            "description": "Scene object ID of the sketch in that revision.",
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "source": {
+            "description": "Entrypoint source after editing the sketch body.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_request_id",
+          "sketch_id",
+          "source"
+        ]
+      },
       "Export3dFormat": {
         "description": "Formats accepted by the `Export3d` modeling command.",
         "anyOf": [
@@ -11280,6 +11316,14 @@
             "description": "Execute a KCL project.",
             "type": "object",
             "properties": {
+              "params": {
+                "description": "Options for this execution. Omitted by one-shot clients.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ExecKclParams"
+                  }
+                ]
+              },
               "project": {
                 "description": "The KCL project to execute.",
                 "allOf": [
@@ -11303,6 +11347,68 @@
             "required": [
               "project",
               "request_id",
+              "type"
+            ]
+          },
+          {
+            "description": "Execute only the edited sketch. Returns the sketch execution's KCL result.",
+            "type": "object",
+            "properties": {
+              "params": {
+                "description": "The expected revision and edited source.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ExecKclSketchParams"
+                  }
+                ]
+              },
+              "request_id": {
+                "description": "ID for this request.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "exec_kcl_sketch"
+                ]
+              }
+            },
+            "required": [
+              "params",
+              "request_id",
+              "type"
+            ]
+          },
+          {
+            "description": "Evaluate an expression against the retained project without changing its revision.",
+            "type": "object",
+            "properties": {
+              "base_request_id": {
+                "description": "Request ID of the current accepted project or sketch revision.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "request_id": {
+                "description": "ID for this request.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "source": {
+                "description": "KCL source for the expression evaluation.",
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "exec_kcl_expression"
+                ]
+              }
+            },
+            "required": [
+              "base_request_id",
+              "request_id",
+              "source",
               "type"
             ]
           }
