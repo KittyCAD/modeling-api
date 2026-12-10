@@ -1332,7 +1332,7 @@ define_ok_modeling_cmd_response_enum! {
             #[serde(default, skip_serializing_if = "Vec::is_empty")]
             pub edge_reassignments: Vec<crate::shared::BooleanTopologyReassignment>,
             /// Live descendants of input face identities, including unchanged IDs.
-            /// Present for experimental single-target, single-tool separated subtraction.
+            /// Supported by the current single-target, single-tool subtraction algorithm, with or without body separation.
             /// An empty list means no input identities survived. Missing means
             /// the operation did not report the correspondence.
             #[serde(default, skip_serializing_if = "Option::is_none")]

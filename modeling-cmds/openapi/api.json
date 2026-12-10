@@ -8729,6 +8729,10 @@
                 "$ref": "#/components/schemas/ModelingCmdId"
               }
             ]
+          },
+          "report_changes": {
+            "description": "Request a topology change report for this command.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10839,6 +10843,10 @@
                   }
                 ]
               },
+              "report_changes": {
+                "description": "Request a topology change report for this command.",
+                "type": "boolean"
+              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -10872,7 +10880,7 @@
                 }
               },
               "responses": {
-                "description": "If false or omitted, responses to each batch command will just be Ok(()). If true, responses will be the actual response data for that modeling command.",
+                "description": "If false or omitted, responses to each batch command will just be Ok(()). If true, responses will be the actual response data for that modeling command. A member that requests a change report also enables full responses for the batch.",
                 "default": false,
                 "type": "boolean"
               },
