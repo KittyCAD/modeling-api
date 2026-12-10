@@ -96,6 +96,20 @@ pub enum TopologyKind {
 pub struct ChangeReport {
     /// An empty list means no changes within the command's reporting scope.
     pub changes: Vec<TopologyChange>,
+    /// Faces that retain their IDs and move between the same two bodies.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub face_owner_moves: Vec<FaceOwnerMove>,
+}
+
+/// A group of surviving faces with the same source and destination bodies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct FaceOwnerMove {
+    /// Body that owned these faces before the operation.
+    pub from_owner: Uuid,
+    /// Body that owns these faces after the operation.
+    pub to_owner: Uuid,
+    /// Unchanged face identities. Splits and removals are reported separately.
+    pub face_ids: Vec<Uuid>,
 }
 
 /// An observed relationship across a modeling operation.
@@ -1036,10 +1050,25 @@ mod tests {
     }
 
     #[test]
+    fn grouped_face_owner_moves_round_trip() {
+        let report = ChangeReport {
+            changes: vec![],
+            face_owner_moves: vec![FaceOwnerMove {
+                from_owner: REQ_ID,
+                to_owner: Uuid::from_u128(1),
+                face_ids: vec![Uuid::from_u128(2), Uuid::from_u128(3)],
+            }],
+        };
+        let wire = serde_json::to_value(&report).unwrap();
+        assert_eq!(wire["face_owner_moves"][0]["face_ids"].as_array().unwrap().len(), 2);
+        assert_eq!(serde_json::from_value::<ChangeReport>(wire).unwrap(), report);
+    }
+
+    #[test]
     fn empty_change_report_is_distinct_from_missing_in_success_responses() {
         let response =
             OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
-        let report = ChangeReport { changes: vec![] };
+        let report = ChangeReport { changes: vec![], face_owner_moves: vec![] };
         let single = OkWebSocketResponseData::Modeling {
             modeling_response: response.clone(),
             change_report: Some(report.clone()),
