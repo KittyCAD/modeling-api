@@ -928,13 +928,13 @@ pub struct ModelingSessionData {
 
 #[cfg(test)]
 mod tests {
-    use std::f32::consts::FRAC_1_SQRT_2;
+    use std::f64::consts::FRAC_1_SQRT_2;
 
     use super::*;
     use crate::{
         assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
         output,
-        shared::{Point3d, Quaternion},
+        shared::{Point3d, Point4d},
     };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
@@ -1027,7 +1027,7 @@ mod tests {
             }),
         );
 
-        let rotation = serde_json::json!({ "x": 0.0, "y": 0.0, "z": 0.70710677, "w": 0.70710677 });
+        let rotation = serde_json::json!({ "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 });
         let pose = |pose_id, x: f64| {
             serde_json::json!({
                 "pose_id": pose_id,
@@ -1110,7 +1110,7 @@ mod tests {
             placements: HashMap::from([(
                 part_instance_id,
                 AssemblyComponentPlacement {
-                    rotation: Quaternion {
+                    rotation: Point4d {
                         x: 0.0,
                         y: 0.0,
                         z: FRAC_1_SQRT_2,
@@ -1128,7 +1128,7 @@ mod tests {
             "pose_id": result_pose_id,
             "placements": {
                 (part_instance_id.to_string()): {
-                    "rotation": { "x": 0.0, "y": 0.0, "z": 0.70710677, "w": 0.70710677 },
+                    "rotation": { "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 },
                     "translation": { "x": 20.0, "y": 1.0, "z": 0.0 },
                 },
             },

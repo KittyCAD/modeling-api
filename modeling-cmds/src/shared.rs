@@ -20,6 +20,9 @@ pub mod safe_filepath;
 
 pub use crate::kcl_project::{KclFile, KclFileBuilder, KclProject, KclProjectBuilder};
 
+/// A quaternion with double-precision coefficients.
+pub type Quaternion64 = Point4d<f64>;
+
 /// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

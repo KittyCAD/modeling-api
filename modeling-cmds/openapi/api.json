@@ -1101,11 +1101,31 @@
         "type": "object",
         "properties": {
           "rotation": {
-            "description": "Unit quaternion with scalar coefficient `w` and vector coefficients `x`, `y`, and `z`. All four coefficients are `f32`.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Point4d"
+            "description": "Unit quaternion with scalar coefficient `w` and vector coefficients `x`, `y`, and `z`. All four coefficients are `f64`.",
+            "type": "object",
+            "properties": {
+              "w": {
+                "type": "number",
+                "format": "double"
+              },
+              "x": {
+                "type": "number",
+                "format": "double"
+              },
+              "y": {
+                "type": "number",
+                "format": "double"
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
               }
+            },
+            "required": [
+              "w",
+              "x",
+              "y",
+              "z"
             ]
           },
           "translation": {

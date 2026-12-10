@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::{
     length_unit::LengthUnit,
     location::AnchorLocation,
-    shared::{Point3d, Quaternion, WhichEdge},
+    shared::{Point3d, Quaternion64, WhichEdge},
 };
 
 /// The direction used to orient an anchor on part geometry.
@@ -208,8 +208,10 @@ pub enum MateType {
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AssemblyComponentPlacement {
     /// Unit quaternion with scalar coefficient `w` and vector coefficients `x`, `y`, and `z`.
-    /// All four coefficients are `f32`.
-    pub rotation: Quaternion,
+    /// All four coefficients are `f64`.
+    // Generate the schema inline to preserve the published single-precision Point4d schema.
+    #[schemars(schema_with = "Quaternion64::json_schema")]
+    pub rotation: Quaternion64,
     /// The child's origin in the containing assembly's coordinate system.
     /// Each coordinate is in millimeters on the wire.
     pub translation: Point3d<LengthUnit>,
