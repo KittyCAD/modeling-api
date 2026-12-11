@@ -4,7 +4,49 @@
  - In `ok_response.rs` add the response struct, in the `define_ok_modeling_cmd_response_enum!` macro.
    - If your command doesn't respond with any data, create a struct with no fields.
 
+# Developing API and Engine **together**
+
+1. Develop API work on branch
+1. In engine set API branch via 
+   ```
+   [patch.crates-io]
+   kittycad-modeling-cmds = { git = "https://github.com/KittyCAD/modeling-api.git", branch = "my-branch" }
+   ```
+1. Open API PR
+1. Open engine PR that points to branch
+1. Get API PR approvals
+1. Get engine PR approvals
+
+**Critical Section**
+
+1. Merge API PR (must not be done until ready to merge engine)
+1. Release API PR
+1. Update engine PR off-patch and merge engine PR
+
+
+# Developing API with Engine **followup**
+
+** THIS ONLY WORKS IF WE ARE ADDING A NEW API AND GETTING `Not Implemented Yet`
+FROM ENGINE IS NOT AN ISSUE** 
+
+1. Develop API work on branch
+1. Open API PR
+1. Get API PR approvals
+1. Create Engine PR with
+    1. **proposed** new version of modeling api (to be released)
+    1. update modeling command branches to be exhaustive ([past
+       example](https://github.com/KittyCAD/engine/pull/5595/changes/db42e2c52b73574faf91277979a96e9ae23ca0cb) 
+
+
+**Critical Section**
+
+1. Release API PR
+1. Merge Engine PR 
+
+
 # Releasing a crate
+
+
 
 This repo uses a `justfile`. Be sure to [install `just`](https://github.com/casey/just?tab=readme-ov-file#packages) if you haven't already.
 
