@@ -62,6 +62,7 @@ async fn main() -> Result<()> {
     // in the shape of a square.
     // First, start the path at the first corner.
     let mut sketch_batch = vec![ModelingCmdReq {
+        report_changes: false,
         cmd_id: random_id(),
         cmd: ModelingCmd::MovePathPen(
             MovePathPen::builder()
@@ -114,6 +115,7 @@ async fn main() -> Result<()> {
                 y += (angle * deg).sin() * length;
 
                 extend_paths.push(ModelingCmdReq {
+                    report_changes: false,
                     cmd_id: random_id(),
                     cmd: ModelingCmd::ExtendPath(
                         ExtendPath::builder()
@@ -136,10 +138,12 @@ async fn main() -> Result<()> {
     sketch_batch.extend(extend_paths);
 
     sketch_batch.push(ModelingCmdReq {
+        report_changes: false,
         cmd: ModelingCmd::ClosePath(ClosePath::builder().path_id(path_id).build()),
         cmd_id: random_id(),
     });
     sketch_batch.push(ModelingCmdReq {
+        report_changes: false,
         cmd: ModelingCmd::Extrude(Extrude::builder().target(path).distance(LengthUnit(1.0)).build()),
         cmd_id: random_id(),
     });
