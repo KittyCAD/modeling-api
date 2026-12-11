@@ -3027,7 +3027,7 @@ define_modeling_cmd_enum! {
             pub grounded_instance_id: Uuid,
 
             /// Anchors associated with part instances in this definition.
-            pub anchor: Vec<MateTarget>,
+            pub anchors: Vec<MateTarget>,
 
             /// Constraints between pairs of anchors in this definition.
             pub mates: Vec<Mate>,

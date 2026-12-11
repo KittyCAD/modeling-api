@@ -9563,7 +9563,7 @@
             "description": "Create an assembly definition with its children, constraints, and starting poses. The definition's ID is the ID of this command.",
             "type": "object",
             "properties": {
-              "anchor": {
+              "anchors": {
                 "description": "Anchors associated with part instances in this definition.",
                 "type": "array",
                 "items": {
@@ -9604,7 +9604,7 @@
               }
             },
             "required": [
-              "anchor",
+              "anchors",
               "grounded_instance_id",
               "mates",
               "part_instances",

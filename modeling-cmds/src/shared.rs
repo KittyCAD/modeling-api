@@ -21,7 +21,38 @@ pub mod safe_filepath;
 pub use crate::kcl_project::{KclFile, KclFileBuilder, KclProject, KclProjectBuilder};
 
 /// A quaternion with double-precision coefficients.
-pub type Quaternion64 = Point4d<f64>;
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmdsShared.ts"))]
+pub struct Quaternion64(
+    /// The quaternion coefficients.
+    pub Point4d<f64>,
+);
+
+impl Default for Quaternion64 {
+    fn default() -> Self {
+        Self(Point4d {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            w: 1.0,
+        })
+    }
+}
+
+impl JsonSchema for Quaternion64 {
+    fn schema_name() -> String {
+        "Quaternion64".to_owned()
+    }
+
+    fn json_schema(generator: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        let mut schema = Point4d::<f64>::json_schema(generator).into_object();
+        schema.metadata().description = Some("A quaternion with double-precision coefficients.".to_owned());
+        schema.into()
+    }
+}
 
 /// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -2201,6 +2232,19 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn quaternion64_defaults_to_identity() {
+        assert_eq!(
+            Quaternion64::default().0,
+            Point4d {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                w: 1.0,
+            }
+        );
+    }
 
     #[test]
     fn circular_arc_winding_defaults_to_counterclockwise() {

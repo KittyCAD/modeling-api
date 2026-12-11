@@ -934,7 +934,7 @@ mod tests {
     use crate::{
         assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
         output,
-        shared::{Point3d, Point4d},
+        shared::{Point3d, Point4d, Quaternion64},
     };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
@@ -1055,7 +1055,7 @@ mod tests {
                     },
                 ],
                 "grounded_instance_id": part_instance_id,
-                "anchor": [
+                "anchors": [
                     { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
                     { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
                 ],
@@ -1097,12 +1097,12 @@ mod tests {
             placements: HashMap::from([(
                 part_instance_id,
                 AssemblyComponentPlacement {
-                    rotation: Point4d {
+                    rotation: Quaternion64(Point4d {
                         x: 0.0,
                         y: 0.0,
                         z: FRAC_1_SQRT_2,
                         w: FRAC_1_SQRT_2,
-                    },
+                    }),
                     translation: Point3d {
                         x: 20.0.into(),
                         y: 1.0.into(),
