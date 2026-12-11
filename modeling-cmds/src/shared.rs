@@ -429,6 +429,11 @@ pub enum PlanarSurfaceTarget {
         /// Face API references for the edges in the loop.
         specifier: Vec<EdgeSpecifier>,
     },
+    /// A sketch region, including any holes.
+    Region {
+        /// The ID of the sketch region that bounds the surface.
+        region_id: Uuid,
+    },
 }
 
 /// What to use as a direction when one is needed (e.g. for an extrusion).

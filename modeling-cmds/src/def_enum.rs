@@ -2798,7 +2798,7 @@ define_modeling_cmd_enum! {
             pub graphics_enabled: bool,
         }
 
-        /// Create one planar surface from a closed, coplanar loop of body edges.
+        /// Create one planar surface from a closed, coplanar loop of body edges or a sketch region.
         /// The surface ID is the ID of this command.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]

@@ -8599,7 +8599,7 @@
             ]
           },
           {
-            "description": "Create one planar surface from a closed, coplanar loop of body edges. The surface ID is the ID of this command.",
+            "description": "Create one planar surface from a closed, coplanar loop of body edges or a sketch region. The surface ID is the ID of this command.",
             "type": "object",
             "properties": {
               "target": {
@@ -10033,6 +10033,29 @@
             },
             "required": [
               "edge"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "A sketch region, including any holes.",
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "object",
+                "properties": {
+                  "region_id": {
+                    "description": "The ID of the sketch region that bounds the surface.",
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "region_id"
+                ]
+              }
+            },
+            "required": [
+              "region"
             ],
             "additionalProperties": false
           }
