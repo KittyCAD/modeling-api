@@ -928,8 +928,14 @@ pub struct ModelingSessionData {
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::FRAC_1_SQRT_2;
+
     use super::*;
-    use crate::output;
+    use crate::{
+        assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
+        output,
+        shared::{Point3d, Point4d, Quaternion64},
+    };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
 
@@ -974,6 +980,183 @@ mod tests {
             }
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn assembly_definition_create_round_trip() {
+        let part_definition_id = Uuid::from_u128(1);
+        let part_instance_id = Uuid::from_u128(2);
+        let part_anchor_id = Uuid::from_u128(4);
+        let edge_id = Uuid::from_u128(5);
+        let second_part_instance_id = Uuid::from_u128(9);
+        let which_edge = serde_json::json!({ "id": { "edge_id": edge_id } });
+        let anchor_request = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": part_anchor_id,
+            "cmd": {
+                "type": "anchor_create",
+                "params": {
+                    "location": { "edge": { "which_edge": which_edge, "location": { "param": { "t": 1.0 } } } },
+                    "orientation": { "edge_direction": { "which_edge": which_edge } },
+                    "transforms": [
+                        { "rotate_about_z": { "degrees": 90.0 } },
+                        { "translate": { "vector": { "x": 0.0, "y": 0.0, "z": 5.0 } } },
+                    ],
+                },
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(anchor_request.clone()).unwrap();
+        assert_json_eq(decoded, anchor_request);
+
+        let anchor_response = WebSocketResponse::success(
+            Some(part_anchor_id),
+            OkWebSocketResponseData::Modeling {
+                modeling_response: output::AnchorCreate {}.into(),
+            },
+        );
+        assert_json_eq(
+            anchor_response,
+            serde_json::json!({
+                "success": true,
+                "request_id": part_anchor_id,
+                "resp": { "type": "modeling", "data": { "modeling_response": { "type": "anchor_create", "data": {} } } },
+            }),
+        );
+
+        let rotation = serde_json::json!({ "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 });
+        let pose = |pose_id, x: f64| {
+            serde_json::json!({
+                "pose_id": pose_id,
+                "placements": {
+                    (part_instance_id.to_string()): {
+                        "rotation": rotation,
+                        "translation": { "x": x, "y": 0.0, "z": 0.0 },
+                    },
+                    (second_part_instance_id.to_string()): {
+                        "rotation": rotation,
+                        "translation": { "x": -x, "y": 0.0, "z": 0.0 },
+                    },
+                },
+            })
+        };
+        let expected = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": REQ_ID,
+            "cmd": {
+                "type": "assembly_definition_create",
+                "part_instances": [
+                    {
+                        "part_instance_id": part_instance_id,
+                        "part_definition_id": part_definition_id,
+                    },
+                    {
+                        "part_instance_id": second_part_instance_id,
+                        "part_definition_id": part_definition_id,
+                    },
+                ],
+                "grounded_instance_id": part_instance_id,
+                "anchors": [
+                    { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
+                    { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
+                ],
+                "mates": [{
+                    "targets": [
+                        { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
+                        { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
+                    ],
+                    "mate_type": { "weld": {} },
+                }],
+                "poses": [pose(Uuid::from_u128(7), 10.0), pose(Uuid::from_u128(8), 20.0)],
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(expected.clone()).unwrap();
+        assert_json_eq(decoded, expected);
+    }
+
+    #[test]
+    fn assembly_solve_round_trip() {
+        let assembly_definition_id = Uuid::from_u128(1);
+        let starting_pose_id = Uuid::from_u128(2);
+        let result_pose_id = Uuid::from_u128(3);
+        let part_instance_id = Uuid::from_u128(4);
+        let request = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": REQ_ID,
+            "cmd": {
+                "type": "assembly_solve",
+                "assembly_definition_id": assembly_definition_id,
+                "pose_id_initial": starting_pose_id,
+                "pose_id_result": result_pose_id,
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
+        assert_json_eq(decoded, request);
+
+        let pose = AssemblyPose {
+            pose_id: result_pose_id,
+            placements: HashMap::from([(
+                part_instance_id,
+                AssemblyComponentPlacement {
+                    rotation: Quaternion64(Point4d {
+                        x: 0.0,
+                        y: 0.0,
+                        z: FRAC_1_SQRT_2,
+                        w: FRAC_1_SQRT_2,
+                    }),
+                    translation: Point3d {
+                        x: 20.0.into(),
+                        y: 1.0.into(),
+                        z: 0.0.into(),
+                    },
+                },
+            )]),
+        };
+        let expected_pose = serde_json::json!({
+            "pose_id": result_pose_id,
+            "placements": {
+                (part_instance_id.to_string()): {
+                    "rotation": { "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 },
+                    "translation": { "x": 20.0, "y": 1.0, "z": 0.0 },
+                },
+            },
+        });
+        for (status, expected_status) in [
+            (AssemblySolveStatus::Satisfied, "satisfied"),
+            (AssemblySolveStatus::Overconstrained, "overconstrained"),
+            (AssemblySolveStatus::AttemptLimit, "attempt_limit"),
+        ] {
+            let response = WebSocketResponse::success(
+                Some(REQ_ID),
+                OkWebSocketResponseData::Modeling {
+                    modeling_response: output::AssemblySolve {
+                        pose_id_initial: starting_pose_id,
+                        pose: pose.clone(),
+                        status,
+                    }
+                    .into(),
+                },
+            );
+            let expected = serde_json::json!({
+                "success": true,
+                "request_id": REQ_ID,
+                "resp": {
+                    "type": "modeling",
+                    "data": {
+                        "modeling_response": {
+                            "type": "assembly_solve",
+                            "data": {
+                                "pose_id_initial": starting_pose_id,
+                                "pose": expected_pose,
+                                "status": expected_status,
+                            },
+                        },
+                    },
+                },
+            });
+            let decoded: WebSocketResponse = serde_json::from_value(expected.clone()).unwrap();
+            assert_eq!(decoded, response);
+            assert_json_eq(response, expected);
+        }
     }
 
     #[test]

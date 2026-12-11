@@ -20,6 +20,7 @@ define_modeling_cmd_enum! {
         use crate::shared::MirrorAcross;
 
         use crate::{
+            assemblies::{AnchorCreateParams, AssemblyPose, Mate, MateTarget, PartInstanceCreateParams},
             format::{Export3dFormat, OutputFormat2d, OutputFormat3d},
             id::ModelingCmdId,
             length_unit::LengthUnit,
@@ -2964,6 +2965,75 @@ define_modeling_cmd_enum! {
         pub struct SetKclVersion {
             /// Which KCL version the following commands should be executed with.
             pub kcl_version: crate::KclVersion,
+        }
+
+        /// Create an anchor.
+        /// Its ID is the ID of this command.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct AnchorCreate {
+            /// How to create the anchor.
+            pub params: AnchorCreateParams,
+        }
+
+        /// Solve an assembly definition from a stored starting pose.
+        /// Store the resulting pose under the client-assigned ID and return the pose with the solve status.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct AssemblySolve {
+            /// The assembly definition to solve.
+            pub assembly_definition_id: Uuid,
+
+            /// The starting pose in that definition.
+            pub pose_id_initial: Uuid,
+
+            /// The client-assigned ID for the resulting pose in that definition.
+            pub pose_id_result: Uuid,
+        }
+
+        /// Define a part.
+        /// Its ID is the ID of this command.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct PartDefinitionCreate {
+            /// Geometric body that will be used for the part.
+            /// Currently this removes the body from the 3D scene and moves it into the part definition.
+            pub body_id: Uuid,
+            // In the future, add options to
+            // - copy (rather than move) the geometry into the part definition
+            // - set material properties, BoM properties (like part/skew ID)
+        }
+        /// Create an assembly definition with its children, constraints, and starting poses.
+        /// The definition's ID is the ID of this command.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct AssemblyDefinitionCreate {
+            /// Part instances to create as immediate children of the definition.
+            pub part_instances: Vec<PartInstanceCreateParams>,
+
+            /// ID of the part instance to hold fixed during solving.
+            pub grounded_instance_id: Uuid,
+
+            /// Anchors associated with part instances in this definition.
+            pub anchors: Vec<MateTarget>,
+
+            /// Constraints between pairs of anchors in this definition.
+            pub mates: Vec<Mate>,
+
+            /// Starting poses for this definition. At least one pose is required.
+            pub poses: Vec<AssemblyPose>,
         }
     }
 }

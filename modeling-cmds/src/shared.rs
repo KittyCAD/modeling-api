@@ -20,6 +20,40 @@ pub mod safe_filepath;
 
 pub use crate::kcl_project::{KclFile, KclFileBuilder, KclProject, KclProjectBuilder};
 
+/// A quaternion with double-precision coefficients.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmdsShared.ts"))]
+pub struct Quaternion64(
+    /// The quaternion coefficients.
+    pub Point4d<f64>,
+);
+
+impl Default for Quaternion64 {
+    fn default() -> Self {
+        Self(Point4d {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            w: 1.0,
+        })
+    }
+}
+
+impl JsonSchema for Quaternion64 {
+    fn schema_name() -> String {
+        "Quaternion64".to_owned()
+    }
+
+    fn json_schema(generator: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        let mut schema = Point4d::<f64>::json_schema(generator).into_object();
+        schema.metadata().description = Some("A quaternion with double-precision coefficients.".to_owned());
+        schema.into()
+    }
+}
+
 /// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -2200,6 +2234,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn quaternion64_defaults_to_identity() {
+        assert_eq!(
+            Quaternion64::default().0,
+            Point4d {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                w: 1.0,
+            }
+        );
+    }
+
+    #[test]
     fn circular_arc_winding_defaults_to_counterclockwise() {
         let wire = json!({"origin": {"x": 0.0, "y": 0.0}, "radius": 5.0,
             "start_angle": 0.0, "end_angle": std::f64::consts::FRAC_PI_2});
@@ -2670,4 +2717,26 @@ pub enum CurveTypeDebug {
     ThreePointArc,
     /// Circle with a center and radius.
     Circle,
+}
+
+/// Somewhere specific on a 3D body to create an anchor on.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmdsShared.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum WhichEdge {
+    /// Find the edge topologically, by reference to the body's faces.
+    /// Recommended to use this over other variants.
+    Specifier {
+        /// The edge specifier that uniquely identifies this edge.
+        specifier: EdgeSpecifier,
+    },
+    /// Find the edge by its ID.
+    /// If possible, prefer Specifier.
+    Id {
+        /// The unique ID of this edge.
+        edge_id: Uuid,
+    },
 }
