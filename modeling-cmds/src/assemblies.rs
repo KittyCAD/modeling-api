@@ -48,22 +48,6 @@ pub struct PartInstanceCreateParams {
     pub part_definition_id: Uuid,
 }
 
-/// An assembly instance to create as an immediate child of an assembly definition.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
-#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct AssemblyInstanceCreateParams {
-    /// The client-assigned ID of the new assembly instance.
-    pub assembly_instance_id: Uuid,
-    /// The child assembly definition to instantiate.
-    pub assembly_definition_id: Uuid,
-    /// The pose in the child assembly definition whose placements the instance will use.
-    pub pose_id: Uuid,
-}
-
 /// Parameters for deriving and adjusting an anchor frame from part geometry.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -135,7 +119,7 @@ pub struct Mate {
     pub mate_type: MateType,
 }
 
-/// An anchor on one of the part instances constrained by a mate.
+/// A reference to an anchor associated with a part instance.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -143,10 +127,10 @@ pub struct Mate {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct MateTarget {
-    /// Which part is being mated?
+    /// The associated part instance ID.
     pub part_instance_id: Uuid,
 
-    /// Which anchor on that part is being mated?
+    /// The anchor frame ID.
     pub anchor_id: Uuid,
 }
 
@@ -195,8 +179,8 @@ pub enum MateType {
     PointOnPlane {},
 }
 
-/// The placement of an immediate child in its containing assembly's coordinate system.
-/// Apply the rotation to a point in the child's coordinate system, **then** add the translation.
+/// The placement of a part instance in the assembly's coordinate system.
+/// Apply the rotation to a point in the part instance's coordinate system, **then** add the translation.
 /// The result is the point in the assembly's coordinate system.
 ///
 /// Used for starting poses and poses returned by the solver.
@@ -212,28 +196,12 @@ pub struct AssemblyComponentPlacement {
     // Generate the schema inline to preserve the published single-precision Point4d schema.
     #[schemars(schema_with = "Quaternion64::json_schema")]
     pub rotation: Quaternion64,
-    /// The child's origin in the containing assembly's coordinate system.
+    /// The part instance's origin in the assembly's coordinate system.
     /// Each coordinate is in millimeters on the wire.
     pub translation: Point3d<LengthUnit>,
 }
 
-/// A reference to a specific anchor on a part instance.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-#[cfg_attr(feature = "ts-rs", ts(export_to = "Assemblies.ts"))]
-#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
-pub struct QualifiedAnchorId {
-    /// The ID of the anchor.
-    pub anchor_id: Uuid,
-    /// The ID of the part instance on which the anchor is defined.
-    pub part_instance_id: Uuid,
-    /// The assembly instance ID, if one is needed to qualify the part instance.
-    pub assembly_instance_id: Option<Uuid>,
-}
-
-/// The placements of immediate children within an assembly definition.
+/// The placements of part instances within an assembly definition.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -243,7 +211,7 @@ pub struct QualifiedAnchorId {
 pub struct AssemblyPose {
     /// The client-assigned ID of the pose within the assembly definition.
     pub pose_id: Uuid,
-    /// The placement of each specified child, keyed by its instance ID.
+    /// The placement of each specified part instance, keyed by its ID.
     pub placements: HashMap<Uuid, AssemblyComponentPlacement>,
 }
 

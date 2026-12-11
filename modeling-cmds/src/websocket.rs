@@ -986,13 +986,9 @@ mod tests {
     fn assembly_definition_create_round_trip() {
         let part_definition_id = Uuid::from_u128(1);
         let part_instance_id = Uuid::from_u128(2);
-        let subassembly_instance_id = Uuid::from_u128(3);
         let part_anchor_id = Uuid::from_u128(4);
         let edge_id = Uuid::from_u128(5);
-        let second_part_anchor_id = Uuid::from_u128(6);
         let second_part_instance_id = Uuid::from_u128(9);
-        let subassembly_definition_id = Uuid::from_u128(10);
-        let subassembly_pose_id = Uuid::from_u128(11);
         let which_edge = serde_json::json!({ "id": { "edge_id": edge_id } });
         let anchor_request = serde_json::json!({
             "type": "modeling_cmd_req",
@@ -1040,10 +1036,6 @@ mod tests {
                         "rotation": rotation,
                         "translation": { "x": -x, "y": 0.0, "z": 0.0 },
                     },
-                    (subassembly_instance_id.to_string()): {
-                        "rotation": rotation,
-                        "translation": { "x": 0.0, "y": 0.0, "z": 0.0 },
-                    },
                 },
             })
         };
@@ -1062,20 +1054,15 @@ mod tests {
                         "part_definition_id": part_definition_id,
                     },
                 ],
-                "assembly_instances": [{
-                    "assembly_instance_id": subassembly_instance_id,
-                    "assembly_definition_id": subassembly_definition_id,
-                    "pose_id": subassembly_pose_id,
-                }],
-                "grounded_instance_id": subassembly_instance_id,
+                "grounded_instance_id": part_instance_id,
                 "anchor": [
-                    { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id, "assembly_instance_id": null },
-                    { "anchor_id": second_part_anchor_id, "part_instance_id": second_part_instance_id, "assembly_instance_id": null },
+                    { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
+                    { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
                 ],
                 "mates": [{
                     "targets": [
                         { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
-                        { "anchor_id": second_part_anchor_id, "part_instance_id": second_part_instance_id },
+                        { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
                     ],
                     "mate_type": { "weld": {} },
                 }],

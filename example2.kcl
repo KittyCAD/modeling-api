@@ -1,23 +1,30 @@
 // Solver version connected to the KCL version same way as Engine does today
 
 
-myBodyPart = part(dogBody) // : PartDefinition 
-myLegPart = part(dogLeg) // : PartDefinition 
+a1 = anchor2() .. // Anchor modeling space 
+myBodyPart = part(dogBody, [a1]) // : PartDefinition 
+myLegPart = part(dogLeg, [a1]) // : PartDefinition 
 
 myLegPartInstance = partInstance(myLegPart)   // : PartInstance  ! ERROR !
-values = { k: myLegPart, ... }
 
-myDogAssembly = assembly(values,...){  // : AssemblyDefinition 
 
-   myLegPartInstance = partInstance(values[k])   // : PartInstance 
-   myLegPartInstance2 = partInstance(values[k])   // : PartInstance 
+myDogAssembly = assembly(){  // : AssemblyDefinition 
 
-   /// anchor costnructor on partInstances!  TODO
+   myLegPartInstance = partInstance(myLegPart)   // : PartInstance 
+
+
+   /// anchor constructor on partInstances!  TODO
    // anchor: InstanceEdge, InstanceEdgeLocation, Orientation, .. -> Anchor
    // anchor: InstanceFace, InstanceFaceLocation, Orientation, .. -> Anchor
    // anchor: Instance, Transform .. -> Anchor
-   anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Edge::EdgeEnd,  ... )  // : Anchor 
-   anchorShoulder = anchor(myLegPartInstance.topEdge(), assembly::Circle::Center,  ... )  // : Anchor 
+   a1 = anchor(....)  // dogHead
+
+   // associate: Anchor, Instance(Part | Assembly) -> 
+   associate(a1, myLegPartInstance2) // dogLegPartInstance not a dogHead
+
+  // propagation of anchor and inline does not work!
+
+   assoc_anchor(anchorName, topology_query, location, orientation) 
 
    mate(anchorShoulder, anchorBody, Mate::Type) // : MateConstraint   
 
@@ -29,18 +36,20 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
 
    // placement: @instance:  PartInstance | AssemblyInstance
    //            translation : Point3d
-   //            rotation : RotationMatrix 
+   //            rotation : Quaternion
    //            -> 
    //            Placement 
 
-   // type RotationMatrix : [[number(Count);3]; 3]
+   // type Quaternion = { x: number(_), y: number(_), z: number(_), w: number(_) }
+   // Both placements rotate 90 degrees about the Z axis.
    leg1Placement = placement(myLegPartInstance,
                              translation = [20mm, 0mm, 0mm],
-                             rotation = [  // david: normalize
-                               [0, -1, 0],
-                               [1, 0, 0],
-                               [0, 0, 1]
-                               ]
+                             rotation = {
+                               x = 0_,
+                               y = 0_,
+                               z = 0.7071067811865476_,
+                               w = 0.7071067811865476_
+                             }
                              )
    /// Maybe[MVP]
    // pose : [Placement] -> Pose 
@@ -50,11 +59,12 @@ myDogAssembly = assembly(values,...){  // : AssemblyDefinition
      placement(  // dragging in the UI changes this call
          myLegPartInstance2,
          translation = [-20mm, 0mm, 0mm],
-         rotation = [
-           [0, -1, 0],
-           [1, 0, 0],
-           [0, 0, 1]
-           ],
+         rotation = {
+           x = 0_,
+           y = 0_,
+           z = 0.7071067811865476_,
+           w = 0.7071067811865476_
+         },
          ), 
 
     // more placements 

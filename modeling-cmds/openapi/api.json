@@ -1097,7 +1097,7 @@
         ]
       },
       "AssemblyComponentPlacement": {
-        "description": "The placement of an immediate child in its containing assembly's coordinate system. Apply the rotation to a point in the child's coordinate system, **then** add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
+        "description": "The placement of a part instance in the assembly's coordinate system. Apply the rotation to a point in the part instance's coordinate system, **then** add the translation. The result is the point in the assembly's coordinate system.\n\nUsed for starting poses and poses returned by the solver.",
         "type": "object",
         "properties": {
           "rotation": {
@@ -1129,7 +1129,7 @@
             ]
           },
           "translation": {
-            "description": "The child's origin in the containing assembly's coordinate system. Each coordinate is in millimeters on the wire.",
+            "description": "The part instance's origin in the assembly's coordinate system. Each coordinate is in millimeters on the wire.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Point3d"
@@ -1142,38 +1142,12 @@
           "translation"
         ]
       },
-      "AssemblyInstanceCreateParams": {
-        "description": "An assembly instance to create as an immediate child of an assembly definition.",
-        "type": "object",
-        "properties": {
-          "assembly_definition_id": {
-            "description": "The child assembly definition to instantiate.",
-            "type": "string",
-            "format": "uuid"
-          },
-          "assembly_instance_id": {
-            "description": "The client-assigned ID of the new assembly instance.",
-            "type": "string",
-            "format": "uuid"
-          },
-          "pose_id": {
-            "description": "The pose in the child assembly definition whose placements the instance will use.",
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "assembly_definition_id",
-          "assembly_instance_id",
-          "pose_id"
-        ]
-      },
       "AssemblyPose": {
-        "description": "The placements of immediate children within an assembly definition.",
+        "description": "The placements of part instances within an assembly definition.",
         "type": "object",
         "properties": {
           "placements": {
-            "description": "The placement of each specified child, keyed by its instance ID.",
+            "description": "The placement of each specified part instance, keyed by its ID.",
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/AssemblyComponentPlacement"
@@ -3411,16 +3385,16 @@
         ]
       },
       "MateTarget": {
-        "description": "An anchor on one of the part instances constrained by a mate.",
+        "description": "A reference to an anchor associated with a part instance.",
         "type": "object",
         "properties": {
           "anchor_id": {
-            "description": "Which anchor on that part is being mated?",
+            "description": "The anchor frame ID.",
             "type": "string",
             "format": "uuid"
           },
           "part_instance_id": {
-            "description": "Which part is being mated?",
+            "description": "The associated part instance ID.",
             "type": "string",
             "format": "uuid"
           }
@@ -9590,21 +9564,14 @@
             "type": "object",
             "properties": {
               "anchor": {
-                "description": "All anchors defined in the assembly.",
+                "description": "Anchors associated with part instances in this definition.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/QualifiedAnchorId"
-                }
-              },
-              "assembly_instances": {
-                "description": "Assembly instances to create as immediate children of the definition.",
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/AssemblyInstanceCreateParams"
+                  "$ref": "#/components/schemas/MateTarget"
                 }
               },
               "grounded_instance_id": {
-                "description": "ID of the immediate child instance to hold fixed during solving.",
+                "description": "ID of the part instance to hold fixed during solving.",
                 "type": "string",
                 "format": "uuid"
               },
@@ -9638,7 +9605,6 @@
             },
             "required": [
               "anchor",
-              "assembly_instances",
               "grounded_instance_id",
               "mates",
               "part_instances",
@@ -10920,32 +10886,6 @@
               "include_hidden"
             ]
           }
-        ]
-      },
-      "QualifiedAnchorId": {
-        "description": "A reference to a specific anchor on a part instance.",
-        "type": "object",
-        "properties": {
-          "anchor_id": {
-            "description": "The ID of the anchor.",
-            "type": "string",
-            "format": "uuid"
-          },
-          "assembly_instance_id": {
-            "nullable": true,
-            "description": "The assembly instance ID, if one is needed to qualify the part instance.",
-            "type": "string",
-            "format": "uuid"
-          },
-          "part_instance_id": {
-            "description": "The ID of the part instance on which the anchor is defined.",
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "anchor_id",
-          "part_instance_id"
         ]
       },
       "RegionVersion": {
