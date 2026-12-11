@@ -570,6 +570,25 @@
           "tolerance"
         ]
       },
+      "AnnotationMbdDimensionCutType": {
+        "description": "What kind of cut to measure",
+        "oneOf": [
+          {
+            "description": "Flat cut",
+            "type": "string",
+            "enum": [
+              "flat"
+            ]
+          },
+          {
+            "description": "Fillet cut",
+            "type": "string",
+            "enum": [
+              "fillet"
+            ]
+          }
+        ]
+      },
       "AnnotationMbdLeaderPosition": {
         "description": "Parameters for defining a specific MBD Leader Position within an Entity",
         "oneOf": [
@@ -622,6 +641,32 @@
             },
             "required": [
               "step_from"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "Measures the dimension from the given \"from\" face position and the deepest cut (cut depth)",
+            "type": "object",
+            "properties": {
+              "cut_depth_from": {
+                "type": "object",
+                "properties": {
+                  "cut_type": {
+                    "description": "The geometry of the cut face, which determines how the depth is measured.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/AnnotationMbdDimensionCutType"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "cut_type"
+                ]
+              }
+            },
+            "required": [
+              "cut_depth_from"
             ],
             "additionalProperties": false
           },

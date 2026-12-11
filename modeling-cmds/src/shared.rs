@@ -678,6 +678,7 @@ pub enum AnnotationMbdLeaderPosition {
 
     /// Measures the dimension from the given "from" face position and the deepest cut (cut depth)
     CutDepthFrom {
+        /// The geometry of the cut face, which determines how the depth is measured.
         cut_type: AnnotationMbdDimensionCutType,
     },
 
