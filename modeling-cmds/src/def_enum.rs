@@ -39,6 +39,7 @@ define_modeling_cmd_enum! {
                 DirectionType,
                 EdgeSpecifier,
                 EntityReference,
+                PlanarSurfaceTarget,
                 ExtrudedFaceInfo, ExtrudeMethod,
                 AnnotationOptions, AnnotationType, CameraDragInteractionType, Color, DistanceType, EntityType,
                 PlanarFrame, ProjectionHiddenLineMode,
@@ -2798,21 +2799,19 @@ define_modeling_cmd_enum! {
             pub graphics_enabled: bool,
         }
 
-        /// Create a planar surface bounded by the connection of various paths and curves.
-        /// 'CreatePlanarSurface' modeling command.
+        /// Create one planar surface from a closed, coplanar loop of body edges.
+        /// The surface ID is the ID of this command.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct CreatePlanarSurface {
-            /// Which curves to create the planar surface(s) from.
-            /// Curves must be provided in the order they are connected to each other
-            /// They must form a closed loop, either by themselves or in a group
-            pub curve_ids: Vec<Uuid>,
+            /// Geometry that bounds the surface.
+            pub target: PlanarSurfaceTarget,
             /// Tolerance for the planar surface creation. Must be positive (i.e. greater than zero).
             pub tolerance: LengthUnit,
-           }
+        }
 
         /// Finds a suitable set of arguments that can be passed to CreateRegion to resolve this very region.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
