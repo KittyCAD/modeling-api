@@ -40,6 +40,7 @@ FROM ENGINE IS NOT AN ISSUE**
 
 **Critical Section**
 
+1. Merge the API feature PR into `main`.
 1. Release API PR
 1. Merge Engine PR 
 
@@ -51,7 +52,7 @@ FROM ENGINE IS NOT AN ISSUE**
 This repo uses a `justfile`. Be sure to [install `just`](https://github.com/casey/just?tab=readme-ov-file#packages) if you haven't already.
 
  - Create a release branch: `just start-release modeling-cmds`.
- - Open a PR (hint: `just start-release` output should include a link to GitHub which will open a release PR).
+ - Open a release PR. For `modeling-cmds`, use the checklist link printed by `just start-release`.
  - Merge the PR
  - Check out main, `git pull` to get the release commit, then run `just finish-release modeling-cmds`.
 
