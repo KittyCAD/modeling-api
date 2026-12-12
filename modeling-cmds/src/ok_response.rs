@@ -1434,6 +1434,15 @@ define_ok_modeling_cmd_response_enum! {
             pub dimensions: Point3d<f64>,
         }
 
+        /// The response from the `FeatureReport` command.
+        #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput, Builder)]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        #[schemars(rename = "FeatureReportCommandResponse")]
+        pub struct FeatureReport {
+            /// Detected manufacturing features and their face map. Lengths are in meters and angles are in radians.
+            pub report_json: zoo_manufacturing_types::features::FeatureReport,
+        }
+
         /// The response from the 'OffsetSurface'.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         pub struct OffsetSurface {
@@ -1516,6 +1525,46 @@ mod tests {
     use serde_json::json;
 
     use super::OkModelingCmdResponse;
+
+    #[test]
+    fn feature_report_round_trips_with_a_hole_profile() {
+        use zoo_manufacturing_types::hole::{HoleIndex, Opening};
+
+        let wire = json!({
+            "type": "feature_report",
+            "data": {
+                "report_json": {
+                    "faces": [{"id": 3, "uuid": null}, {"id": 4, "uuid": null}],
+                    "features": {
+                        "holes": {
+                            "1": {"Through": {
+                                "profile": [
+                                    {"Cylinder": {"depth": 0.010, "radius": 0.003, "face_ids": [3]}},
+                                    {"Cone": {"depth": 0.002, "start_radius": 0.003, "end_radius": 0.005, "face_ids": [4]}}
+                                ],
+                                "start_opening": "Straight",
+                                "end_opening": "CounterSink"
+                            }}
+                        }
+                    }
+                }
+            }
+        });
+        let response: OkModelingCmdResponse = serde_json::from_str(&wire.to_string()).unwrap();
+        let OkModelingCmdResponse::FeatureReport(response) = response else {
+            panic!("expected a typed feature report");
+        };
+        assert_eq!(response.report_json.faces[0].id.0, 3);
+        let hole = &response.report_json.features.holes[&HoleIndex(1)];
+        assert_eq!(
+            hole.openings().collect::<Vec<_>>(),
+            [Opening::Straight, Opening::CounterSink]
+        );
+        assert_eq!(
+            serde_json::to_value(OkModelingCmdResponse::from(response)).unwrap(),
+            wire
+        );
+    }
 
     #[test]
     fn orthographic_projection_geometry_and_source_variants_round_trip() {
