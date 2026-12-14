@@ -1154,6 +1154,7 @@ mod tests {
         let anchor_response = WebSocketResponse::success(
             Some(part_anchor_id),
             OkWebSocketResponseData::Modeling {
+                change_report: None,
                 modeling_response: output::AnchorCreate {}.into(),
             },
         );
@@ -1271,6 +1272,7 @@ mod tests {
             let response = WebSocketResponse::success(
                 Some(REQ_ID),
                 OkWebSocketResponseData::Modeling {
+                    change_report: None,
                     modeling_response: output::AssemblySolve {
                         pose_id_initial: starting_pose_id,
                         pose: pose.clone(),
