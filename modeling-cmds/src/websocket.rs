@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{EngineErrorCode, ExportFile},
+    shared::{EngineErrorCode, EntityType, ExportFile},
     ModelingCmd,
 };
 
@@ -66,27 +66,11 @@ impl From<EngineErrorCode> for ErrorCode {
 pub struct TopologyEntity {
     /// Engine identity at this point in the operation.
     pub id: Uuid,
-    /// Kind at this point in the operation.
-    pub kind: TopologyKind,
+    /// Engine entity type at this point in the operation.
+    pub entity_type: EntityType,
     /// Owning body, when applicable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<Uuid>,
-}
-
-/// Kind of topology referenced by a change.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum TopologyKind {
-    /// A solid or surface body.
-    Body,
-    /// A boundary face.
-    Face,
-    /// A boundary edge.
-    Edge,
-    /// A boundary vertex.
-    Vertex,
-    /// A sketch segment.
-    Segment,
 }
 
 /// Topology changes within the command's documented reporting scope.
@@ -101,7 +85,10 @@ pub struct ChangeReport {
     pub face_owner_moves: Vec<FaceOwnerMove>,
 }
 
-/// A group of surviving faces with the same source and destination bodies.
+/// Faces that keep their IDs and move from one owning body to another.
+///
+/// For example, if subtraction moves faces F1 and F2 from body A to body B,
+/// one entry has `from_owner = A`, `to_owner = B`, and `face_ids = [F1, F2]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct FaceOwnerMove {
     /// Body that owned these faces before the operation.
