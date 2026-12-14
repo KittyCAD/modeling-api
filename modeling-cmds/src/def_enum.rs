@@ -1062,7 +1062,7 @@ define_modeling_cmd_enum! {
         /// Query the type of entity that was selected. E.g. if a face is selected the face id is
         /// returned, if an edge/vertex is selected then the face ids that uniquely define the edge/vertex are
         /// returned (typically two).
-        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant)]
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
@@ -1077,7 +1077,7 @@ define_modeling_cmd_enum! {
         /// Query the type of entity given its id. E.g. if a face is selected the face id is
         /// returned, if an edge/vertex is selected then the face ids that uniquely define the edge/vertex are
         /// returned (typically two).
-        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant)]
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
