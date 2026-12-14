@@ -17,6 +17,8 @@ pub mod fbx;
 /// it may be in binary format and thus technically (glb).
 /// If you prefer ASCII output, you can set that option for the export.
 pub mod gltf;
+/// Initial Graphics Exchange Specification (IGES) format.
+pub mod iges;
 /// Wavefront OBJ format.
 pub mod obj;
 /// The PLY Polygon File Format.
@@ -61,6 +63,8 @@ pub enum OutputFormat3d {
     /// it will be in binary format and thus technically (glb).
     /// If you prefer ASCII output, you can set that option for the export.
     Gltf(gltf::export::Options),
+    /// Initial Graphics Exchange Specification (IGES) format.
+    Iges(iges::export::Options),
     /// Wavefront OBJ format.
     Obj(obj::export::Options),
     /// The PLY Polygon File Format.
@@ -145,6 +149,8 @@ pub enum InputFormat3d {
     /// We refer to this as glTF since that is how our customers refer to it,
     /// but this can also import binary glTF (glb).
     Gltf(gltf::import::Options),
+    /// Initial Graphics Exchange Specification (IGES) format.
+    Iges(iges::import::Options),
     /// Autodesk Inventor part format.
     Inventor(inventor::import::Options),
     /// Siemens NX part format.
@@ -174,6 +180,7 @@ impl InputFormat3d {
             InputFormat3d::Creo(_) => "creo",
             InputFormat3d::Fbx(_) => "fbx",
             InputFormat3d::Gltf(_) => "gltf",
+            InputFormat3d::Iges(_) => "iges",
             InputFormat3d::Inventor(_) => "inventor",
             InputFormat3d::Nx(_) => "nx",
             InputFormat3d::Parasolid(_) => "parasolid",
@@ -332,6 +339,7 @@ impl From<OutputFormat3d> for FileExportFormat {
         match output_format {
             OutputFormat3d::Fbx(_) => Self::Fbx,
             OutputFormat3d::Gltf(_) => Self::Gltf,
+            OutputFormat3d::Iges(_) => Self::Iges,
             OutputFormat3d::Obj(_) => Self::Obj,
             OutputFormat3d::Ply(_) => Self::Ply,
             OutputFormat3d::Step(_) => Self::Step,
@@ -370,6 +378,7 @@ impl From<FileExportFormat> for OutputFormat3d {
                 presentation: gltf::export::Presentation::Pretty,
                 ..Default::default()
             }),
+            FileExportFormat::Iges => OutputFormat3d::Iges(Default::default()),
             FileExportFormat::Obj => OutputFormat3d::Obj(Default::default()),
             FileExportFormat::Ply => OutputFormat3d::Ply(Default::default()),
             FileExportFormat::Step => OutputFormat3d::Step(Default::default()),
@@ -390,6 +399,7 @@ impl From<InputFormat3d> for FileImportFormat {
             InputFormat3d::Creo(_) => Self::Creo,
             InputFormat3d::Fbx(_) => Self::Fbx,
             InputFormat3d::Gltf(_) => Self::Gltf,
+            InputFormat3d::Iges(_) => Self::Iges,
             InputFormat3d::Inventor(_) => Self::Inventor,
             InputFormat3d::Nx(_) => Self::Nx,
             InputFormat3d::Obj(_) => Self::Obj,
@@ -411,6 +421,7 @@ impl From<FileImportFormat> for InputFormat3d {
             FileImportFormat::Creo => InputFormat3d::Creo(Default::default()),
             FileImportFormat::Fbx => InputFormat3d::Fbx(Default::default()),
             FileImportFormat::Gltf => InputFormat3d::Gltf(Default::default()),
+            FileImportFormat::Iges => InputFormat3d::Iges(Default::default()),
             FileImportFormat::Inventor => InputFormat3d::Inventor(Default::default()),
             FileImportFormat::Nx => InputFormat3d::Nx(Default::default()),
             FileImportFormat::Obj => InputFormat3d::Obj(Default::default()),
@@ -445,7 +456,7 @@ impl OutputFormat3d {
             Self::Obj(options) => options.tessellation,
             Self::Ply(options) => options.tessellation,
             Self::Stl(options) => options.tessellation,
-            Self::Step(_) | Self::Rhino(_) => None,
+            Self::Iges(_) | Self::Step(_) | Self::Rhino(_) => None,
         }
     }
 
@@ -483,6 +494,10 @@ impl OutputFormat3d {
                 storage: gltf::export::Storage::Embedded,
                 presentation: gltf::export::Presentation::Pretty,
                 ..Default::default()
+            }),
+            FileExportFormat::Iges => Self::Iges(iges::export::Options {
+                coords,
+                units: src_unit,
             }),
             FileExportFormat::Obj => Self::Obj(obj::export::Options {
                 tessellation: None,

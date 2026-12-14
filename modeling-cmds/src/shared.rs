@@ -20,6 +20,40 @@ pub mod safe_filepath;
 
 pub use crate::kcl_project::{KclFile, KclFileBuilder, KclProject, KclProjectBuilder};
 
+/// A quaternion with double-precision coefficients.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmdsShared.ts"))]
+pub struct Quaternion64(
+    /// The quaternion coefficients.
+    pub Point4d<f64>,
+);
+
+impl Default for Quaternion64 {
+    fn default() -> Self {
+        Self(Point4d {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            w: 1.0,
+        })
+    }
+}
+
+impl JsonSchema for Quaternion64 {
+    fn schema_name() -> String {
+        "Quaternion64".to_owned()
+    }
+
+    fn json_schema(generator: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        let mut schema = Point4d::<f64>::json_schema(generator).into_object();
+        schema.metadata().description = Some("A quaternion with double-precision coefficients.".to_owned());
+        schema.into()
+    }
+}
+
 /// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -640,6 +674,21 @@ pub struct AnnotationTextOptions {
     pub point_size: u32,
 }
 
+/// What kind of cut to measure
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdDimensionCutType {
+    /// Flat cut
+    #[default]
+    Flat,
+    /// Fillet cut
+    Fillet,
+}
+
 /// Parameters for defining a specific MBD Leader Position within an Entity
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -662,6 +711,12 @@ pub enum AnnotationMbdLeaderPosition {
     /// planar entity (via planar projection or vector dot product)
     StepFrom {},
 
+    /// Measures the dimension from the given "from" face position and the deepest cut (cut depth)
+    CutDepthFrom {
+        /// The geometry of the cut face, which determines how the depth is measured.
+        cut_type: AnnotationMbdDimensionCutType,
+    },
+
     /// Used in dimension measurements for the to_entity_leader_pos field.
     /// Automatically determines which type of leader position to use.
     /// If the entity is planar and this is a to_entity_leader_pos dimension field, then StepFrom is used.
@@ -669,6 +724,31 @@ pub enum AnnotationMbdLeaderPosition {
     /// If the entity is a linear edge NormalizedPos { 0.5, N/A } is used
     /// If no other cases apply, then NormalizedPos { 0.5, 0.5 } is used
     Auto {},
+}
+
+/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdToleranceDisplay {
+    ///Tolerance is displayed with plus/minus symbols (+/-/±)
+    #[default]
+    PlusMinus,
+    ///Tolerance is displayed with a min/max limit range (two values)
+    Limits,
+}
+
+impl AnnotationMbdToleranceDisplay {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
 }
 
 /// Parameters for defining an MBD Geometric control frame
@@ -709,9 +789,23 @@ pub struct AnnotationMbdBasicDimension {
     /// The explicitly defined dimension.
     /// Only required if the measurement is not automatically calculated.
     pub dimension: Option<f64>,
-    /// The tolerance of the dimension
+    /// Deprecated; please use `tolerances` instead for both asymmetric and symmetric tolerance needs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<f64>,
+    /// Tolerance magnitudes in `[plus_magnitude, minus_magnitude]` order for either display mode.
+    /// Both values must be nonnegative. Use two identical values for a symmetric tolerance.
+    /// If provided, this field takes precedence over `tolerance`.
+    ///
+    /// For a nominal dimension of `10.00`, `[0.10, 0.05]` allows `+0.10` and `-0.05`,
+    /// giving a lower limit of `9.95` and an upper limit of `10.10`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerances: Option<[f64; 2]>,
+    /// Tolerance display type, defaults to PlusMinus
+    #[serde(default, skip_serializing_if = "AnnotationMbdToleranceDisplay::is_default")]
+    // Keep the default in the generated schema even though it is omitted on the wire.
+    #[schemars(skip_serializing_if = "AnnotationMbdToleranceDisplay::skip_schema_default")]
+    #[builder(default)]
+    pub tolerance_display: AnnotationMbdToleranceDisplay,
     ///If provided, all content within the basic dimension is overridden by the given text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_text: Option<String>,
@@ -1630,6 +1724,8 @@ pub enum FileExportFormat {
     /// It is human readable, single file, and you can view the
     /// diff easily in a git commit.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// The OBJ file format. <https://en.wikipedia.org/wiki/Wavefront_.obj_file>
     /// It may or may not have an an attached material (mtl // mtllib) within the file,
     /// but we interact with it as if it does not.
@@ -1680,6 +1776,8 @@ pub enum FileImportFormat {
     Fbx,
     /// glTF 2.0.
     Gltf,
+    /// The IGES file format. <https://en.wikipedia.org/wiki/IGES>
+    Iges,
     /// Autodesk Inventor part format.
     Inventor,
     /// Siemens NX part format.
@@ -2152,8 +2250,22 @@ impl ExtrudedFaceInfo {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn quaternion64_defaults_to_identity() {
+        assert_eq!(
+            Quaternion64::default().0,
+            Point4d {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                w: 1.0,
+            }
+        );
+    }
 
     #[test]
     fn circular_arc_winding_defaults_to_counterclockwise() {
@@ -2626,4 +2738,26 @@ pub enum CurveTypeDebug {
     ThreePointArc,
     /// Circle with a center and radius.
     Circle,
+}
+
+/// Somewhere specific on a 3D body to create an anchor on.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmdsShared.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum WhichEdge {
+    /// Find the edge topologically, by reference to the body's faces.
+    /// Recommended to use this over other variants.
+    Specifier {
+        /// The edge specifier that uniquely identifies this edge.
+        specifier: EdgeSpecifier,
+    },
+    /// Find the edge by its ID.
+    /// If possible, prefer Specifier.
+    Id {
+        /// The unique ID of this edge.
+        edge_id: Uuid,
+    },
 }
