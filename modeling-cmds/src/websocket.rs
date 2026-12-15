@@ -1287,19 +1287,25 @@ mod tests {
     }
 
     #[test]
-    fn preview_export_compression_is_optional() {
-        let legacy = serde_json::json!({
+    fn minimal_preview_export_uses_all_visible_bodies_without_a_limit_or_compression() {
+        let request = serde_json::from_value(serde_json::json!({
             "type": "preview_export",
-            "request_id": REQ_ID,
-            "entity_ids": []
-        });
-        let request: WebSocketRequest = serde_json::from_value(legacy.clone()).unwrap();
-        assert_json_eq(request, legacy.clone());
-
-        let mut compressed = legacy;
-        compressed["compression"] = serde_json::json!("zstd");
-        let request: WebSocketRequest = serde_json::from_value(compressed.clone()).unwrap();
-        assert_json_eq(request, compressed);
+            "request_id": REQ_ID
+        }))
+        .unwrap();
+        let WebSocketRequest::PreviewExport {
+            request_id,
+            entity_ids,
+            max_bytes,
+            compression,
+        } = request
+        else {
+            panic!("expected a preview export request");
+        };
+        assert_eq!(request_id, REQ_ID);
+        assert!(entity_ids.is_empty());
+        assert_eq!(max_bytes, None);
+        assert_eq!(compression, None);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
