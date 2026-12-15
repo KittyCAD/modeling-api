@@ -54,7 +54,7 @@ impl JsonSchema for Quaternion64 {
     }
 }
 
-/// Compression requested for a binary command response. Small or incompressible responses may remain uncompressed.
+/// Compression requested by a command. Small or incompressible payloads may remain uncompressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -62,7 +62,7 @@ impl JsonSchema for Quaternion64 {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "Compression.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub enum CompressionType {
-    /// Zstandard framing, detected by magic bytes `28 b5 2f fd`, around the complete MessagePack response.
+    /// Zstandard framing, detected by magic bytes `28 b5 2f fd`.
     Zstd,
 }
 

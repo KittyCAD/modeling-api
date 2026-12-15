@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{EngineErrorCode, ExportFile},
+    shared::{CompressionType, EngineErrorCode, ExportFile},
     ModelingCmd,
 };
 
@@ -108,9 +108,13 @@ pub enum WebSocketRequest {
         /// Bodies to capture. An empty list captures all visible bodies.
         #[serde(default)]
         entity_ids: Vec<Uuid>,
-        /// Maximum encoded 3DM size in bytes, if specified.
+        /// Maximum 3DM size in bytes before optional compression, if specified.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_bytes: Option<u64>,
+        /// Optional compression of the 3DM file bytes. Compressed files use the `.3dm.zst`
+        /// extension. The response envelope stays MessagePack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compression: Option<CompressionType>,
     },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
@@ -1280,6 +1284,22 @@ mod tests {
             },
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn preview_export_compression_is_optional() {
+        let legacy = serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID,
+            "entity_ids": []
+        });
+        let request: WebSocketRequest = serde_json::from_value(legacy.clone()).unwrap();
+        assert_json_eq(request, legacy.clone());
+
+        let mut compressed = legacy;
+        compressed["compression"] = serde_json::json!("zstd");
+        let request: WebSocketRequest = serde_json::from_value(compressed.clone()).unwrap();
+        assert_json_eq(request, compressed);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
