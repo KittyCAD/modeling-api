@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{EngineErrorCode, ExportFile},
+    shared::{CompressionType, EngineErrorCode, ExportFile},
     ModelingCmd,
 };
 
@@ -39,6 +39,8 @@ pub enum ErrorCode {
     InvalidJson,
     /// Client sent invalid BSON.
     InvalidBson,
+    /// The encoded preview exceeds the requested size limit.
+    PreviewTooLarge,
     /// Client sent a message which is not accepted over this protocol.
     WrongProtocol,
     /// Problem sending data between client and KittyCAD API.
@@ -95,6 +97,25 @@ pub enum WebSocketRequest {
     ModelingCmdReq(ModelingCmdReq),
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
+    /// Capture scene geometry at this point in the command stream and return a 3DM export.
+    ///
+    /// On success, the server sends a binary MessagePack `export` response with
+    /// the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`,
+    /// the server sends a JSON text error with code `preview_too_large`.
+    PreviewExport {
+        /// ID to correlate with the export response.
+        request_id: Uuid,
+        /// Bodies to capture. An empty list captures all visible bodies.
+        #[serde(default)]
+        entity_ids: Vec<Uuid>,
+        /// Maximum 3DM size in bytes before optional compression, if specified.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_bytes: Option<u64>,
+        /// Optional compression of the 3DM file bytes. Compressed files use the `.3dm.zst`
+        /// extension. The response envelope stays MessagePack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compression: Option<CompressionType>,
+    },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
 
@@ -456,6 +477,7 @@ impl ApiError {
         match self.error_code {
             // Internal errors should always be logged, as they're problems with KittyCAD programming
             Code::InternalEngine | Code::InternalApi => true,
+            Code::PreviewTooLarge => false,
             // The user did something wrong, no need to log it, as there's nothing KittyCAD programmers can fix
             Code::MessageTypeNotAcceptedForWebRTC
             | Code::MessageTypeNotAccepted
@@ -1262,6 +1284,28 @@ mod tests {
             },
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn minimal_preview_export_uses_all_visible_bodies_without_a_limit_or_compression() {
+        let request = serde_json::from_value(serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID
+        }))
+        .unwrap();
+        let WebSocketRequest::PreviewExport {
+            request_id,
+            entity_ids,
+            max_bytes,
+            compression,
+        } = request
+        else {
+            panic!("expected a preview export request");
+        };
+        assert_eq!(request_id, REQ_ID);
+        assert!(entity_ids.is_empty());
+        assert_eq!(max_bytes, None);
+        assert_eq!(compression, None);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
