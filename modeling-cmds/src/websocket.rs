@@ -98,6 +98,10 @@ pub enum WebSocketRequest {
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
     /// Capture scene geometry at this point in the command stream and return a 3DM export.
+    ///
+    /// On success, the server sends a binary MessagePack `export` response with
+    /// the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`,
+    /// the server sends a JSON text error with code `preview_too_large`.
     PreviewExport {
         /// ID to correlate with the export response.
         request_id: Uuid,
