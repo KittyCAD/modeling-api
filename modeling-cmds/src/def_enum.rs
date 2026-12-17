@@ -127,6 +127,8 @@ define_modeling_cmd_enum! {
         }
 
         /// Command for extruding a solid 2d.
+        /// With change reporting requested, a new solid from a regular planar profile can report its walls and caps.
+        /// Engine omits it if full wall or cap identity is unavailable.
         #[derive(
             Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder
         )]
@@ -264,6 +266,7 @@ define_modeling_cmd_enum! {
         }
 
         /// Extrude the object along a path.
+        /// A regular solid sweep can report walls and caps for its profile. Sectional sweeps omit the report.
         #[derive(
             Clone, Debug, PartialEq, Deserialize, JsonSchema, Serialize, ModelingCmdVariant, Builder
         )]
@@ -317,6 +320,7 @@ define_modeling_cmd_enum! {
         }
 
         /// Command for revolving a solid 2d.
+        /// A solid revolve can report walls and caps. A closed revolution can report walls with no caps.
         #[derive(
             Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder
         )]
