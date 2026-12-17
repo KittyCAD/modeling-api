@@ -8960,7 +8960,7 @@
             ]
           },
           {
-            "description": "Given a set of overlapping solids, create a new single solid.\n\nMost successful unions come from solids who's faces do not overlap aka non-coplanar.\n\nFailure cases: * A common failure is unsupported coincident faces try to be unioned.\n\nWarning cases: * When an element of the set doesn't overlap.\n\nNotable behaviors: * What appear to be coincident points will succeed and not give a \"no overlap\" warning, even if they're not. * Elements' top or bottom faces may not combine into one new face, which can seem like the union failed. You can tell they succeeded from side faces not extending into the original solids. * When exporting to STEP, if the above behavior is observed, will merged the faces.",
+            "description": "Given a set of overlapping solids, create a new single solid.\n\nMost successful unions come from solids who's faces do not overlap aka non-coplanar.\n\nFailure cases: * A common failure is unsupported coincident faces try to be unioned.\n\nWarning cases: * When an element of the set doesn't overlap.\n\nNotable behaviors: * What appear to be coincident points will succeed and not give a \"no overlap\" warning, even if they're not. * Elements' top or bottom faces may not combine into one new face, which can seem like the union failed. You can tell they succeeded from side faces not extending into the original solids. * When exporting to STEP, if the above behavior is observed, will merged the faces.\n\nWith change reporting requested, the non-legacy algorithm can report face lineage for two distinct inputs, including coplanar faces that merge into one face. The report is omitted if the operation cannot establish that lineage.",
             "type": "object",
             "properties": {
               "separate_bodies": {
@@ -9044,7 +9044,7 @@
             ]
           },
           {
-            "description": "Given a target solid, subtract a set of \"tool solids\" to create a new solid.\n\nMost successful subtracts come from solids who's faces do not overlap aka non-coplanar.\n\nPrefer one `tool` over multiple when calling this feature.\n\nFailure cases: * A common failure is unsupported coplanar faces try to be unioned.\n\nWarning cases:\n\nNotable behaviors: If two tools occupy the same vertical range and overlap, like two cubes of the same height, the subtract of the first will cause the second tool to fail because the first leaves behind coplanar faces, causing an aforementioned failure case.\n\nUnlike `boolean_union`, if one tool in the set overlaps, any OTHER tool in the set that doesn't WILL NOT signal a non-overlap warning.",
+            "description": "Given a target solid, subtract a set of \"tool solids\" to create a new solid.\n\nMost successful subtracts come from solids who's faces do not overlap aka non-coplanar.\n\nPrefer one `tool` over multiple when calling this feature.\n\nFailure cases: * A common failure is unsupported coplanar faces try to be unioned.\n\nWarning cases:\n\nNotable behaviors: If two tools occupy the same vertical range and overlap, like two cubes of the same height, the subtract of the first will cause the second tool to fail because the first leaves behind coplanar faces, causing an aforementioned failure case.\n\nUnlike `boolean_union`, if one tool in the set overlaps, any OTHER tool in the set that doesn't WILL NOT signal a non-overlap warning.\n\nWith change reporting requested, the non-legacy algorithm can report face lineage for one target and one tool, with or without body separation. The report is omitted if the operation cannot establish that lineage.",
             "type": "object",
             "properties": {
               "separate_bodies": {
@@ -9095,7 +9095,7 @@
             ]
           },
           {
-            "description": "Create a new non-manifold body by intersecting all the input bodies, cutting and splitting all the faces at the intersection boundaries.",
+            "description": "Create a new non-manifold body by intersecting all the input bodies, cutting and splitting all the faces at the intersection boundaries. With change reporting requested, the non-legacy algorithm can report face lineage for one target and one explicit tool, with or without body separation. The report is omitted if lineage cannot be established, including when a retained tool gains or loses faces.",
             "type": "object",
             "properties": {
               "body_ids": {

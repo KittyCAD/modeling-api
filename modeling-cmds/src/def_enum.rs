@@ -2576,6 +2576,9 @@ define_modeling_cmd_enum! {
         /// * Elements' top or bottom faces may not combine into one new face, which can seem like the union failed. You can tell they succeeded from side faces not extending into the original solids.
         /// * When exporting to STEP, if the above behavior is observed, will merged the faces.
         ///
+        /// With change reporting requested, the non-legacy algorithm can report face lineage
+        /// for two distinct inputs, including coplanar faces that merge into one face.
+        /// The report is omitted if the operation cannot establish that lineage.
         #[derive(
             Clone, Debug, Deserialize, PartialEq, JsonSchema, Serialize, ModelingCmdVariant,
             Builder
@@ -2647,6 +2650,9 @@ define_modeling_cmd_enum! {
         /// Unlike `boolean_union`, if one tool in the set overlaps, any OTHER tool in the set
         /// that doesn't WILL NOT signal a non-overlap warning.
         ///
+        /// With change reporting requested, the non-legacy algorithm can report face lineage
+        /// for one target and one tool, with or without body separation.
+        /// The report is omitted if the operation cannot establish that lineage.
         #[derive(
             Clone, Debug, Deserialize, PartialEq, JsonSchema, Serialize, ModelingCmdVariant,
             Builder
@@ -2674,6 +2680,10 @@ define_modeling_cmd_enum! {
         }
 
         /// Create a new non-manifold body by intersecting all the input bodies, cutting and splitting all the faces at the intersection boundaries.
+        /// With change reporting requested, the non-legacy algorithm can report face lineage
+        /// for one target and one explicit tool, with or without body separation.
+        /// The report is omitted if lineage cannot be established, including when a retained
+        /// tool gains or loses faces.
         #[derive(
             Clone, Debug, Deserialize, PartialEq, JsonSchema, Serialize, ModelingCmdVariant,
             Builder
