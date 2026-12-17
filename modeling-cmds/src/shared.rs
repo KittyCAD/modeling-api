@@ -78,6 +78,30 @@ pub struct Tolerance {
     pub point_point_2d_coincident: LengthUnit,
 }
 
+/// How to select geometry from the edges left after applying the face filters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub enum FilteredEdgeSelection {
+    /// Order closed rims by their projection along a direction.
+    RimAlong {
+        /// Direction in scene coordinates. Its magnitude is ignored.
+        direction: Point3d<f64>,
+        /// Zero-based rim rank, from low to high projection.
+        index: u32,
+        /// Minimum separation between the projected ranges.
+        tolerance: LengthUnit,
+    },
+    /// Select exactly one edge within tolerance of a point.
+    EdgeNear {
+        /// Point in scene coordinates.
+        point: Point3d<LengthUnit>,
+        /// Maximum distance from the point to a matching edge.
+        tolerance: LengthUnit,
+    },
+}
+
 /// An edge can be referenced by its uuid or by the faces that uniquely define it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
