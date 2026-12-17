@@ -86,9 +86,23 @@ pub struct ChangeReport {
     /// Faces that retain their IDs and move between the same two bodies.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub face_owner_moves: Vec<FaceOwnerMove>,
+    /// Wall and cap identities of a regular sweep, revolve, or extrusion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extrusion: Option<ExtrusionChange>,
     /// Visibility updates for commands that report them, including objects created hidden.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub visibility_changes: Vec<ObjectVisibilityChange>,
+}
+
+/// Faces produced from one profile. The owning body is implicit in the command target.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ExtrusionChange {
+    /// Pairs of profile segment and wall face IDs. Several walls may share the same segment.
+    pub walls: Vec<(Uuid, Uuid)>,
+    /// The cap at the start of the operation, if it exists.
+    pub start: Option<Uuid>,
+    /// The cap at the end of the operation, if it exists.
+    pub end: Option<Uuid>,
 }
 
 /// The visibility of an object after the command.
@@ -1093,6 +1107,7 @@ mod tests {
     fn grouped_face_owner_moves_round_trip() {
         let report = ChangeReport {
             changes: vec![],
+            extrusion: None,
             visibility_changes: vec![],
             face_owner_moves: vec![FaceOwnerMove {
                 from_owner: REQ_ID,
@@ -1141,6 +1156,7 @@ mod tests {
         let report = ChangeReport {
             changes: vec![],
             face_owner_moves: vec![],
+            extrusion: None,
             visibility_changes: vec![],
         };
         let single = OkWebSocketResponseData::Modeling {
