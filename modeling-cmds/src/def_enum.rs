@@ -1404,6 +1404,24 @@ define_modeling_cmd_enum! {
             pub face_ids: [Uuid; 2]
         }
 
+        /// Resolves edges against face groups without changing the model or selection.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct Solid3dResolveEdges {
+            /// The body that owns the queried faces.
+            pub object_id: Uuid,
+            /// Exactly two side groups. A matching edge is shared by a distinct face from each group.
+            pub side_faces: Vec<Vec<Uuid>>,
+            /// Each group must contain at least one face incident to an endpoint of the edge.
+            /// With no groups, endpoints are unconstrained. An empty group has no matches.
+            #[serde(default, skip_serializing_if = "Vec::is_empty")]
+            #[builder(default)]
+            pub end_faces: Vec<Vec<Uuid>>,
+        }
+
         /// Fillets the given edge with the specified radius.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]

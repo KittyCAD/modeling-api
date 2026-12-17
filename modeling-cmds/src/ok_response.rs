@@ -798,6 +798,14 @@ define_ok_modeling_cmd_response_enum! {
             pub edge: Option<Uuid>,
         }
 
+        /// The matching edges from `Solid3dResolveEdges`.
+        #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct Solid3dResolveEdges {
+            /// Unique edge UUIDs in the body's native primitive order. Empty means no matches.
+            pub edge_ids: Vec<Uuid>,
+        }
+
         /// The response from the `GetEntityType` command.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
