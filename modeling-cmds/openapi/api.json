@@ -11994,7 +11994,7 @@
             ]
           },
           {
-            "description": "Capture scene geometry at this point in the command stream and return a 3DM export.\n\nOn success, the server sends a binary MessagePack `export` response with the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`, the server sends a JSON text error with code `preview_too_large`.",
+            "description": "Capture scene geometry and return a 3DM export.\n\nBy default, the capture runs at its place in the command stream. With an `execution_id`, it runs at the next eligible batch boundary of that KCL execution.\n\nOn success, the server sends a binary MessagePack `export` response with the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`, the server sends a JSON text error with code `preview_too_large`.",
             "type": "object",
             "properties": {
               "compression": {
@@ -12014,6 +12014,12 @@
                   "type": "string",
                   "format": "uuid"
                 }
+              },
+              "execution_id": {
+                "nullable": true,
+                "description": "Request ID of an `ExecKclProject` previously sent on this connection. Only one preview may be outstanding per execution. If the execution is unavailable or finishes before capture, the server returns an error. Send this field only to Engine versions that support execution previews.",
+                "type": "string",
+                "format": "uuid"
               },
               "max_bytes": {
                 "nullable": true,
@@ -12035,49 +12041,6 @@
               }
             },
             "required": [
-              "request_id",
-              "type"
-            ]
-          },
-          {
-            "description": "Request a 3DM preview at the next eligible batch boundary during an active KCL execution.\n\nSend this after `ExecKclProject` on the same connection. Only one preview may be outstanding per execution. A successful request returns the same binary `export` response as `PreviewExport`. If that execution is unavailable or ends before a preview can be captured, the server returns an error for this request.",
-            "type": "object",
-            "properties": {
-              "compression": {
-                "nullable": true,
-                "description": "Optional compression of the 3DM file bytes. The response envelope stays MessagePack.",
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/CompressionType"
-                  }
-                ]
-              },
-              "execution_id": {
-                "description": "Request ID of the running `ExecKclProject`.",
-                "type": "string",
-                "format": "uuid"
-              },
-              "max_bytes": {
-                "nullable": true,
-                "description": "Maximum 3DM size in bytes before optional compression, if specified.",
-                "type": "integer",
-                "format": "uint64",
-                "minimum": 0
-              },
-              "request_id": {
-                "description": "ID to correlate with the export response.",
-                "type": "string",
-                "format": "uuid"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "preview_export_during_execution"
-                ]
-              }
-            },
-            "required": [
-              "execution_id",
               "request_id",
               "type"
             ]
