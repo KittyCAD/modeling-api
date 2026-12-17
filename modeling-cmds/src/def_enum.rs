@@ -344,6 +344,9 @@ define_modeling_cmd_enum! {
         }
 
         /// Command for shelling a solid3d face
+        /// With change reporting requested, an inward offset for a single opening or
+        /// a closed hollow can report each new inside face and its source outside face.
+        /// A retained opening cap keeps its UUID as the rim when the report is present.
         #[derive(
             Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder
         )]
@@ -1507,6 +1510,10 @@ define_modeling_cmd_enum! {
         }
 
         /// Cut the list of edge references with the given cut parameters
+        /// With change reporting requested, a modern rolling-ball chamfer or fillet can
+        /// report surviving and generated faces. Each generated face cites the actual
+        /// source edge, including edges reached by tangent chaining. The report is omitted
+        /// when correspondence is unavailable, including on legacy or CSG fallback paths.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -1553,6 +1560,10 @@ define_modeling_cmd_enum! {
         }
 
         /// Cut the list of given edges with the given cut parameters.
+        /// With change reporting requested, a modern rolling-ball chamfer or fillet can
+        /// report surviving and generated faces. Each generated face cites the actual
+        /// source edge, including edges reached by tangent chaining. The report is omitted
+        /// when correspondence is unavailable, including on legacy or CSG fallback paths.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
