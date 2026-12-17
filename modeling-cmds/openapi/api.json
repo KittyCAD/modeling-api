@@ -12017,7 +12017,7 @@
               },
               "execution_id": {
                 "nullable": true,
-                "description": "Request ID of an `ExecKclProject` previously sent on this connection. Only one preview may be outstanding per execution. If the execution is unavailable or finishes before capture, the server returns an error. Send this field only to Engine versions that support execution previews.",
+                "description": "Request ID of an `ExecKclProject` previously sent on this connection. If omitted, the preview runs at its place in the modeling command queue. Only one preview may be outstanding per execution. If the execution is unavailable or finishes before capture, the server returns an error.",
                 "type": "string",
                 "format": "uuid"
               },

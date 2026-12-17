@@ -120,9 +120,9 @@ pub enum WebSocketRequest {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         compression: Option<CompressionType>,
         /// Request ID of an `ExecKclProject` previously sent on this connection.
+        /// If omitted, the preview runs at its place in the modeling command queue.
         /// Only one preview may be outstanding per execution. If the execution is
         /// unavailable or finishes before capture, the server returns an error.
-        /// Send this field only to Engine versions that support execution previews.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         execution_id: Option<Uuid>,
     },
