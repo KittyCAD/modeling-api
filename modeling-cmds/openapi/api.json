@@ -3989,7 +3989,7 @@
             ]
           },
           {
-            "description": "Command for extruding a solid 2d.",
+            "description": "Command for extruding a solid 2d. With change reporting requested, a new solid from a regular planar profile can report its walls and caps. Engine omits it if full wall or cap identity is unavailable.",
             "type": "object",
             "properties": {
               "body_type": {
@@ -4068,6 +4068,12 @@
                     "$ref": "#/components/schemas/OppositeForLengthUnit"
                   }
                 ]
+              },
+              "report_profile_edge": {
+                "nullable": true,
+                "description": "Optional source-profile edge used to resolve wall IDs when requesting a change report.",
+                "type": "string",
+                "format": "uuid"
               },
               "target": {
                 "nullable": true,
@@ -4264,7 +4270,7 @@
             ]
           },
           {
-            "description": "Extrude the object along a path.",
+            "description": "Extrude the object along a path. A regular solid sweep can report walls and caps for its profile. Sectional sweeps omit the report.",
             "type": "object",
             "properties": {
               "body_type": {
@@ -4299,6 +4305,12 @@
                     "$ref": "#/components/schemas/RelativeTo"
                   }
                 ]
+              },
+              "report_profile_edge": {
+                "nullable": true,
+                "description": "Optional source-profile edge used to resolve wall IDs when requesting a change report.",
+                "type": "string",
+                "format": "uuid"
               },
               "sectional": {
                 "description": "If true, the sweep will be broken up into sub-sweeps (extrusions, revolves, sweeps) based on the trajectory path components.",
@@ -4356,7 +4368,7 @@
             ]
           },
           {
-            "description": "Command for revolving a solid 2d.",
+            "description": "Command for revolving a solid 2d. A solid revolve can report walls and caps. A closed revolution can report walls with no caps.",
             "type": "object",
             "properties": {
               "angle": {
@@ -4404,6 +4416,12 @@
                     "$ref": "#/components/schemas/Point3d"
                   }
                 ]
+              },
+              "report_profile_edge": {
+                "nullable": true,
+                "description": "Optional source-profile edge used to resolve wall IDs when requesting a change report.",
+                "type": "string",
+                "format": "uuid"
               },
               "target": {
                 "description": "Which sketch to revolve. Must be a closed 2D solid.",
