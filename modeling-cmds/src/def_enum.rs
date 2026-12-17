@@ -137,7 +137,6 @@ define_modeling_cmd_enum! {
         pub struct Extrude {
             /// Optional source-profile edge used to resolve wall IDs when requesting a change report.
             #[serde(default, skip_serializing_if = "Option::is_none")]
-            #[builder(default)]
             pub report_profile_edge: Option<Uuid>,
             /// Which sketch to extrude (legacy API).
             /// Must be a closed 2D solid. If `target_reference` is provided, the reference takes precedence.
@@ -275,7 +274,6 @@ define_modeling_cmd_enum! {
         pub struct Sweep {
             /// Optional source-profile edge used to resolve wall IDs when requesting a change report.
             #[serde(default, skip_serializing_if = "Option::is_none")]
-            #[builder(default)]
             pub report_profile_edge: Option<Uuid>,
             /// Which sketch to sweep.
             /// Must be a closed 2D solid.
@@ -329,7 +327,6 @@ define_modeling_cmd_enum! {
         pub struct Revolve {
             /// Optional source-profile edge used to resolve wall IDs when requesting a change report.
             #[serde(default, skip_serializing_if = "Option::is_none")]
-            #[builder(default)]
             pub report_profile_edge: Option<Uuid>,
             /// Which sketch to revolve.
             /// Must be a closed 2D solid.
