@@ -116,6 +116,25 @@ pub enum WebSocketRequest {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         compression: Option<CompressionType>,
     },
+    /// Request a 3DM preview at the next eligible batch boundary during an active KCL execution.
+    ///
+    /// Send this after `ExecKclProject` on the same connection. Only one preview may be
+    /// outstanding per execution. A successful request returns the same binary `export`
+    /// response as `PreviewExport`. If that execution is unavailable or ends before a
+    /// preview can be captured, the server returns an error for this request.
+    #[cfg(feature = "exec-kcl")]
+    PreviewExportDuringExecution {
+        /// ID to correlate with the export response.
+        request_id: Uuid,
+        /// Request ID of the running `ExecKclProject`.
+        execution_id: Uuid,
+        /// Maximum 3DM size in bytes before optional compression, if specified.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_bytes: Option<u64>,
+        /// Optional compression of the 3DM file bytes. The response envelope stays MessagePack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compression: Option<CompressionType>,
+    },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
 
@@ -1306,6 +1325,32 @@ mod tests {
         assert!(entity_ids.is_empty());
         assert_eq!(max_bytes, None);
         assert_eq!(compression, None);
+    }
+
+    #[cfg(feature = "exec-kcl")]
+    #[test]
+    fn execution_preview_request_requires_an_execution_id() {
+        let execution_id = Uuid::from_u128(42);
+        let fields = serde_json::json!({
+            "type": "preview_export_during_execution",
+            "request_id": REQ_ID,
+            "execution_id": execution_id,
+        });
+        let request: WebSocketRequest = serde_json::from_value(fields.clone()).unwrap();
+        assert!(matches!(
+            request,
+            WebSocketRequest::PreviewExportDuringExecution {
+                request_id: REQ_ID,
+                execution_id: id,
+                max_bytes: None,
+                compression: None,
+            } if id == execution_id
+        ));
+        assert_json_eq(request, fields.clone());
+
+        let mut missing_execution = fields;
+        missing_execution.as_object_mut().unwrap().remove("execution_id");
+        assert!(serde_json::from_value::<WebSocketRequest>(missing_execution).is_err());
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
