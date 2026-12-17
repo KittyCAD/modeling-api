@@ -5440,7 +5440,7 @@
             ]
           },
           {
-            "description": "Create a pattern using this entity by specifying the transform for each desired repetition. Transformations are performed in the following order (first applied to last applied): scale, rotate, translate.",
+            "description": "Create a pattern using this entity by specifying the transform for each desired repetition. Transformations are performed in the following order (first applied to last applied): scale, rotate, translate. With change reporting requested, ordinary solid copies can report their source body, face and edge identities. The report is omitted when that correspondence cannot be established.",
             "type": "object",
             "properties": {
               "entity_id": {
@@ -5461,7 +5461,7 @@
             ]
           },
           {
-            "description": "Create a pattern using this entity by specifying the transform for each desired repetition. Transformations are performed in the following order (first applied to last applied): scale, rotate, translate.",
+            "description": "Create a pattern using this entity by specifying the transform for each desired repetition. Transformations are performed in the following order (first applied to last applied): scale, rotate, translate. With change reporting requested, ordinary solid copies can report their source body, face and edge identities. The report is omitted when that correspondence cannot be established.",
             "type": "object",
             "properties": {
               "entity_id": {
@@ -5501,7 +5501,7 @@
             ]
           },
           {
-            "description": "Create a linear pattern using this entity.",
+            "description": "Create a linear pattern using this entity. With change reporting requested, ordinary solid copies can report their source body, face and edge identities. The report is omitted when that correspondence cannot be established.",
             "type": "object",
             "properties": {
               "axis": {
@@ -5547,7 +5547,7 @@
             ]
           },
           {
-            "description": "Create a circular pattern using this entity.",
+            "description": "Create a circular pattern using this entity. With change reporting requested, ordinary solid copies can report their source body, face and edge identities. The report is omitted when that correspondence cannot be established.",
             "type": "object",
             "properties": {
               "arc_degrees": {
@@ -6696,7 +6696,7 @@
                 "format": "uuid"
               },
               "side_faces": {
-                "description": "Exactly two side groups. A matching edge is shared by a distinct face from each group.",
+                "description": "Two groups select shared edges between distinct faces in each group. One group selects edges with exactly one trim on its faces and requires empty end groups.",
                 "type": "array",
                 "items": {
                   "type": "array",
@@ -9044,7 +9044,7 @@
             ]
           },
           {
-            "description": "Given a target solid, subtract a set of \"tool solids\" to create a new solid.\n\nMost successful subtracts come from solids who's faces do not overlap aka non-coplanar.\n\nPrefer one `tool` over multiple when calling this feature.\n\nFailure cases: * A common failure is unsupported coplanar faces try to be unioned.\n\nWarning cases:\n\nNotable behaviors: If two tools occupy the same vertical range and overlap, like two cubes of the same height, the subtract of the first will cause the second tool to fail because the first leaves behind coplanar faces, causing an aforementioned failure case.\n\nUnlike `boolean_union`, if one tool in the set overlaps, any OTHER tool in the set that doesn't WILL NOT signal a non-overlap warning.\n\nWith change reporting requested, the non-legacy algorithm can report face lineage for one target and one tool, with or without body separation. The report is omitted if the operation cannot establish that lineage.",
+            "description": "Given a target solid, subtract a set of \"tool solids\" to create a new solid.\n\nMost successful subtracts come from solids who's faces do not overlap aka non-coplanar.\n\nPrefer one `tool` over multiple when calling this feature.\n\nFailure cases: * A common failure is unsupported coplanar faces try to be unioned.\n\nWarning cases:\n\nNotable behaviors: If two tools occupy the same vertical range and overlap, like two cubes of the same height, the subtract of the first will cause the second tool to fail because the first leaves behind coplanar faces, causing an aforementioned failure case.\n\nUnlike `boolean_union`, if one tool in the set overlaps, any OTHER tool in the set that doesn't WILL NOT signal a non-overlap warning.\n\nWith change reporting requested, the non-legacy algorithm can report face lineage for one target and one or more tools, with or without body separation. For multiple tools, the report describes the changes from the original input faces to the final result, including any detached bodies from earlier cuts. The report is omitted if the operation cannot establish that lineage.",
             "type": "object",
             "properties": {
               "separate_bodies": {
