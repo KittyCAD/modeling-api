@@ -9685,7 +9685,7 @@
             ]
           },
           "report_changes": {
-            "description": "Request a topology change report for this command.",
+            "description": "Request a change report for this command's documented reporting scope.",
             "type": "boolean"
           }
         },
@@ -11948,7 +11948,7 @@
                 ]
               },
               "report_changes": {
-                "description": "Request a topology change report for this command.",
+                "description": "Request a change report for this command's documented reporting scope.",
                 "type": "boolean"
               },
               "type": {

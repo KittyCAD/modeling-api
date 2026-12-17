@@ -73,16 +73,29 @@ pub struct TopologyEntity {
     pub owner: Option<Uuid>,
 }
 
-/// Topology changes within the command's documented reporting scope.
+/// Changes within the command's documented reporting scope.
 ///
-/// An absent report makes no guarantee about the operation's topology changes.
+/// An absent report makes no guarantee about what changed. A report with no
+/// entries means no changes within that command's reporting scope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ChangeReport {
-    /// An empty list means no changes within the command's reporting scope.
+    /// Topology correspondence records.
     pub changes: Vec<TopologyChange>,
     /// Faces that retain their IDs and move between the same two bodies.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub face_owner_moves: Vec<FaceOwnerMove>,
+    /// Visibility updates for commands that report them, including objects created hidden.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visibility_changes: Vec<ObjectVisibilityChange>,
+}
+
+/// The visibility of an object after the command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ObjectVisibilityChange {
+    /// The object whose visibility changed.
+    pub object_id: Uuid,
+    /// Whether the object is hidden after the command. Hiding leaves the object in the scene.
+    pub hidden: bool,
 }
 
 /// Faces that keep their IDs and move from one owning body to another.
@@ -138,7 +151,7 @@ pub enum TopologyChange {
 #[cfg_attr(feature = "derive-jsonschema-on-enums", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct ModelingCmdReq {
-    /// Request a topology change report for this command.
+    /// Request a change report for this command's documented reporting scope.
     #[serde(default, skip_serializing_if = "crate::def_enum::is_false")]
     pub report_changes: bool,
     /// Which command to submit to the Kittycad engine.
@@ -1046,6 +1059,7 @@ mod tests {
     fn grouped_face_owner_moves_round_trip() {
         let report = ChangeReport {
             changes: vec![],
+            visibility_changes: vec![],
             face_owner_moves: vec![FaceOwnerMove {
                 from_owner: REQ_ID,
                 to_owner: Uuid::from_u128(1),
@@ -1058,10 +1072,43 @@ mod tests {
     }
 
     #[test]
+    fn visibility_changes_round_trip_without_topology_changes() {
+        let shown_id = Uuid::from_u128(1);
+        let wire = serde_json::json!({
+            "changes": [],
+            "visibility_changes": [
+                { "object_id": REQ_ID, "hidden": true },
+                { "object_id": shown_id, "hidden": false },
+            ],
+        });
+
+        let report = serde_json::from_value::<ChangeReport>(wire.clone()).unwrap();
+        assert!(report.changes.is_empty());
+        assert_eq!(
+            report.visibility_changes,
+            vec![
+                ObjectVisibilityChange {
+                    object_id: REQ_ID,
+                    hidden: true
+                },
+                ObjectVisibilityChange {
+                    object_id: shown_id,
+                    hidden: false
+                },
+            ],
+        );
+        assert_eq!(serde_json::to_value(report).unwrap(), wire);
+    }
+
+    #[test]
     fn empty_change_report_is_distinct_from_missing_in_success_responses() {
         let response =
             OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
-        let report = ChangeReport { changes: vec![], face_owner_moves: vec![] };
+        let report = ChangeReport {
+            changes: vec![],
+            face_owner_moves: vec![],
+            visibility_changes: vec![],
+        };
         let single = OkWebSocketResponseData::Modeling {
             modeling_response: response.clone(),
             change_report: Some(report.clone()),
