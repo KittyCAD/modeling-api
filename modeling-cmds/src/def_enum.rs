@@ -1438,7 +1438,7 @@ define_modeling_cmd_enum! {
             pub end_faces: Vec<Vec<Uuid>>,
         }
 
-        /// Selects a closed rim or a single edge from face groups without changing the scene.
+        /// Selects face boundary edges, a closed rim or a single edge without changing the scene.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -1447,7 +1447,8 @@ define_modeling_cmd_enum! {
         pub struct Solid3dResolveEdgeSelection {
             /// The body that owns the queried faces.
             pub object_id: Uuid,
-            /// Exactly two groups. Each edge must join a distinct face from each group.
+            /// For rim or point selection, two groups of distinct adjacent faces.
+            /// For a boundary selection, one group of faces with no end groups.
             pub side_faces: Vec<Vec<Uuid>>,
             /// Each group must contain a face incident to an endpoint of the edge.
             #[serde(default, skip_serializing_if = "Vec::is_empty")]

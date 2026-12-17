@@ -84,6 +84,10 @@ pub struct Tolerance {
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum FilteredEdgeSelection {
+    /// Match boundary edges on the outer loops of the supplied faces.
+    OuterBoundary,
+    /// Match boundary edges on the inner loops of the supplied faces.
+    InnerBoundary,
     /// Order closed rims by their projection along a direction.
     RimAlong {
         /// Direction in scene coordinates. Its magnitude is ignored.
