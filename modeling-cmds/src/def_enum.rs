@@ -844,6 +844,9 @@ define_modeling_cmd_enum! {
 
         /// Create a pattern using this entity by specifying the transform for each desired repetition.
         /// Transformations are performed in the following order (first applied to last applied): scale, rotate, translate.
+        /// With change reporting requested, ordinary solid copies can report their source
+        /// body, face and edge identities. The report is omitted when that correspondence
+        /// cannot be established.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -856,6 +859,9 @@ define_modeling_cmd_enum! {
 
         /// Create a pattern using this entity by specifying the transform for each desired repetition.
         /// Transformations are performed in the following order (first applied to last applied): scale, rotate, translate.
+        /// With change reporting requested, ordinary solid copies can report their source
+        /// body, face and edge identities. The report is omitted when that correspondence
+        /// cannot be established.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -879,6 +885,9 @@ define_modeling_cmd_enum! {
         }
 
         /// Create a linear pattern using this entity.
+        /// With change reporting requested, ordinary solid copies can report their source
+        /// body, face and edge identities. The report is omitted when that correspondence
+        /// cannot be established.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -896,6 +905,9 @@ define_modeling_cmd_enum! {
             pub spacing: LengthUnit,
         }
         /// Create a circular pattern using this entity.
+        /// With change reporting requested, ordinary solid copies can report their source
+        /// body, face and edge identities. The report is omitted when that correspondence
+        /// cannot be established.
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
         #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
         #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -1413,7 +1425,8 @@ define_modeling_cmd_enum! {
         pub struct Solid3dResolveEdges {
             /// The body that owns the queried faces.
             pub object_id: Uuid,
-            /// Exactly two side groups. A matching edge is shared by a distinct face from each group.
+            /// Two groups select shared edges between distinct faces in each group.
+            /// One group selects edges with exactly one trim on its faces and requires empty end groups.
             pub side_faces: Vec<Vec<Uuid>>,
             /// Each group must contain at least one face incident to an endpoint of the edge.
             /// With no groups, endpoints are unconstrained. An empty group has no matches.
@@ -2651,7 +2664,9 @@ define_modeling_cmd_enum! {
         /// that doesn't WILL NOT signal a non-overlap warning.
         ///
         /// With change reporting requested, the non-legacy algorithm can report face lineage
-        /// for one target and one tool, with or without body separation.
+        /// for one target and one or more tools, with or without body separation.
+        /// For multiple tools, the report describes the changes from the original input
+        /// faces to the final result, including any detached bodies from earlier cuts.
         /// The report is omitted if the operation cannot establish that lineage.
         #[derive(
             Clone, Debug, Deserialize, PartialEq, JsonSchema, Serialize, ModelingCmdVariant,
