@@ -2541,6 +2541,84 @@
           }
         ]
       },
+      "FilteredEdgeSelection": {
+        "description": "How to select geometry from the edges left after applying the face filters.",
+        "oneOf": [
+          {
+            "description": "Order closed rims by their projection along a direction.",
+            "type": "object",
+            "properties": {
+              "direction": {
+                "description": "Direction in scene coordinates. Its magnitude is ignored.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Point3d"
+                  }
+                ]
+              },
+              "index": {
+                "description": "Zero-based rim rank, from low to high projection.",
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 0
+              },
+              "tolerance": {
+                "description": "Minimum separation between the projected ranges.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LengthUnit"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "rim_along"
+                ]
+              }
+            },
+            "required": [
+              "direction",
+              "index",
+              "tolerance",
+              "type"
+            ]
+          },
+          {
+            "description": "Select exactly one edge within tolerance of a point.",
+            "type": "object",
+            "properties": {
+              "point": {
+                "description": "Point in scene coordinates.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Point3d"
+                  }
+                ]
+              },
+              "tolerance": {
+                "description": "Maximum distance from the point to a matching edge.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LengthUnit"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "edge_near"
+                ]
+              }
+            },
+            "required": [
+              "point",
+              "tolerance",
+              "type"
+            ]
+          }
+        ]
+      },
       "FractionOfEdge": {
         "description": "An edge id and an upper and lower percentage bound of the edge.",
         "type": "object",
@@ -6594,6 +6672,103 @@
             "required": [
               "face_ids",
               "object_id",
+              "type"
+            ]
+          },
+          {
+            "description": "Resolves edges against face groups without changing the model or selection.",
+            "type": "object",
+            "properties": {
+              "end_faces": {
+                "description": "Each group must contain at least one face incident to an endpoint of the edge. With no groups, endpoints are unconstrained. An empty group has no matches.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "object_id": {
+                "description": "The body that owns the queried faces.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "side_faces": {
+                "description": "Exactly two side groups. A matching edge is shared by a distinct face from each group.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "solid3d_resolve_edges"
+                ]
+              }
+            },
+            "required": [
+              "object_id",
+              "side_faces",
+              "type"
+            ]
+          },
+          {
+            "description": "Selects a closed rim or a single edge from face groups without changing the scene.",
+            "type": "object",
+            "properties": {
+              "end_faces": {
+                "description": "Each group must contain a face incident to an endpoint of the edge.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "object_id": {
+                "description": "The body that owns the queried faces.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "selection": {
+                "description": "Selection to apply after filtering by faces.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/FilteredEdgeSelection"
+                  }
+                ]
+              },
+              "side_faces": {
+                "description": "Exactly two groups. Each edge must join a distinct face from each group.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "solid3d_resolve_edge_selection"
+                ]
+              }
+            },
+            "required": [
+              "object_id",
+              "selection",
+              "side_faces",
               "type"
             ]
           },
