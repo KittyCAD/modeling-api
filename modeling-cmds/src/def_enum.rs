@@ -39,7 +39,7 @@ define_modeling_cmd_enum! {
                 DirectionType,
                 EdgeSpecifier,
                 EntityReference,
-                ExtrudedFaceInfo, ExtrudeMethod,
+                ExtrudedFaceInfo, ExtrudeMethod, FilteredEdgeSelection,
                 AnnotationOptions, AnnotationType, CameraDragInteractionType, Color, DistanceType, EntityType,
                 PlanarFrame, ProjectionHiddenLineMode,
                 PathComponentConstraintBound, PathComponentConstraintType, PathSegment, PerspectiveCameraParameters,
@@ -1420,6 +1420,25 @@ define_modeling_cmd_enum! {
             #[serde(default, skip_serializing_if = "Vec::is_empty")]
             #[builder(default)]
             pub end_faces: Vec<Vec<Uuid>>,
+        }
+
+        /// Selects a closed rim or a single edge from face groups without changing the scene.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, ModelingCmdVariant, Builder)]
+        #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+        #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+        #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+        #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+        pub struct Solid3dResolveEdgeSelection {
+            /// The body that owns the queried faces.
+            pub object_id: Uuid,
+            /// Exactly two groups. Each edge must join a distinct face from each group.
+            pub side_faces: Vec<Vec<Uuid>>,
+            /// Each group must contain a face incident to an endpoint of the edge.
+            #[serde(default, skip_serializing_if = "Vec::is_empty")]
+            #[builder(default)]
+            pub end_faces: Vec<Vec<Uuid>>,
+            /// Selection to apply after filtering by faces.
+            pub selection: FilteredEdgeSelection,
         }
 
         /// Fillets the given edge with the specified radius.
