@@ -12007,7 +12007,7 @@
                 ]
               },
               "entity_ids": {
-                "description": "Bodies to capture. An empty list captures all visible bodies.",
+                "description": "Bodies to capture. An empty list captures all visible bodies. With an execution ID, every explicitly selected body must exist at capture time. Missing body IDs return an error without retrying.",
                 "default": [],
                 "type": "array",
                 "items": {
