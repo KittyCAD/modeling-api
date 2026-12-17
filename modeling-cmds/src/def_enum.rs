@@ -699,7 +699,7 @@ define_modeling_cmd_enum! {
             /// KCL source to embed or use for native exports. Required for native KCL formats.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub kcl_source: Option<KclProject>,
-            /// Optional compression for the binary response. Defaults to uncompressed.
+            /// Optional compression of the complete binary MessagePack response. Defaults to uncompressed.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub compression: Option<crate::shared::CompressionType>,
         }
