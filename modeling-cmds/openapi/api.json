@@ -2545,6 +2545,36 @@
         "description": "How to select geometry from the edges left after applying the face filters.",
         "oneOf": [
           {
+            "description": "Match boundary edges on the outer loops of the supplied faces.",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "outer_boundary"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "description": "Match boundary edges on the inner loops of the supplied faces.",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "inner_boundary"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
             "description": "Order closed rims by their projection along a direction.",
             "type": "object",
             "properties": {
@@ -6720,7 +6750,7 @@
             ]
           },
           {
-            "description": "Selects a closed rim or a single edge from face groups without changing the scene.",
+            "description": "Selects face boundary edges, a closed rim or a single edge without changing the scene.",
             "type": "object",
             "properties": {
               "end_faces": {
@@ -6748,7 +6778,7 @@
                 ]
               },
               "side_faces": {
-                "description": "Exactly two groups. Each edge must join a distinct face from each group.",
+                "description": "For rim or point selection, two groups of distinct adjacent faces. For a boundary selection, one group of faces with no end groups.",
                 "type": "array",
                 "items": {
                   "type": "array",
