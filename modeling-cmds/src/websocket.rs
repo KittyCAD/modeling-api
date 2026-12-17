@@ -110,6 +110,8 @@ pub enum WebSocketRequest {
         /// ID to correlate with the export response.
         request_id: Uuid,
         /// Bodies to capture. An empty list captures all visible bodies.
+        /// With an execution ID, every explicitly selected body must exist at
+        /// capture time. Missing body IDs return an error without retrying.
         #[serde(default)]
         entity_ids: Vec<Uuid>,
         /// Maximum 3DM size in bytes before optional compression, if specified.
