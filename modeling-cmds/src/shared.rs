@@ -717,6 +717,10 @@ pub enum AnnotationMbdLeaderPosition {
         cut_type: AnnotationMbdDimensionCutType,
     },
 
+    /// Measures the Angle dimension from the given "from" face
+    /// Currently requires both faces to be planar and non-parallel
+    AngleFrom {},
+
     /// Used in dimension measurements for the to_entity_leader_pos field.
     /// Automatically determines which type of leader position to use.
     /// If the entity is planar and this is a to_entity_leader_pos dimension field, then StepFrom is used.
