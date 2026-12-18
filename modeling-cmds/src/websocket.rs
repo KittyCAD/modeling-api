@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{EngineErrorCode, EntityType, ExportFile},
+    shared::{CompressionType, EngineErrorCode, EntityType, ExportFile},
     ModelingCmd,
 };
 
@@ -39,6 +39,8 @@ pub enum ErrorCode {
     InvalidJson,
     /// Client sent invalid BSON.
     InvalidBson,
+    /// The encoded preview exceeds the requested size limit.
+    PreviewTooLarge,
     /// Client sent a message which is not accepted over this protocol.
     WrongProtocol,
     /// Problem sending data between client and KittyCAD API.
@@ -73,12 +75,13 @@ pub struct TopologyEntity {
     pub owner: Option<Uuid>,
 }
 
-/// Topology changes within the command's documented reporting scope.
+/// Changes within the command's documented reporting scope.
 ///
-/// An absent report makes no guarantee about the operation's topology changes.
+/// An absent report makes no guarantee about what changed. A report with no
+/// entries means no changes within that command's reporting scope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ChangeReport {
-    /// An empty list means no changes within the command's reporting scope.
+    /// Topology correspondence records.
     pub changes: Vec<TopologyChange>,
     /// Faces that retain their IDs and move between the same two bodies.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -86,6 +89,9 @@ pub struct ChangeReport {
     /// Wall and cap identities of a regular sweep, revolve, or extrusion.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extrusion: Option<ExtrusionChange>,
+    /// Visibility updates for commands that report them, including objects created hidden.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visibility_changes: Vec<ObjectVisibilityChange>,
 }
 
 /// Faces produced from one profile. The owning body is implicit in the command target.
@@ -97,6 +103,15 @@ pub struct ExtrusionChange {
     pub start: Option<Uuid>,
     /// The cap at the end of the operation, if it exists.
     pub end: Option<Uuid>,
+}
+
+/// The visibility of an object after the command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ObjectVisibilityChange {
+    /// The object whose visibility changed.
+    pub object_id: Uuid,
+    /// Whether the object is hidden after the command. Hiding leaves the object in the scene.
+    pub hidden: bool,
 }
 
 /// Faces that keep their IDs and move from one owning body to another.
@@ -152,7 +167,7 @@ pub enum TopologyChange {
 #[cfg_attr(feature = "derive-jsonschema-on-enums", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct ModelingCmdReq {
-    /// Request a topology change report for this command.
+    /// Request a change report for this command's documented reporting scope.
     #[serde(default, skip_serializing_if = "crate::def_enum::is_false")]
     pub report_changes: bool,
     /// Which command to submit to the Kittycad engine.
@@ -184,6 +199,37 @@ pub enum WebSocketRequest {
     ModelingCmdReq(ModelingCmdReq),
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
+    /// Capture scene geometry and return a 3DM export.
+    ///
+    /// By default, the capture runs at its place in the command stream. With an
+    /// `execution_id`, it runs at the next eligible batch boundary of that KCL
+    /// execution.
+    ///
+    /// On success, the server sends a binary MessagePack `export` response with
+    /// the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`,
+    /// the server sends a JSON text error with code `preview_too_large`.
+    PreviewExport {
+        /// ID to correlate with the export response.
+        request_id: Uuid,
+        /// Bodies to capture. An empty list captures all visible bodies.
+        /// With an execution ID, every explicitly selected body must exist at
+        /// capture time. Missing body IDs return an error without retrying.
+        #[serde(default)]
+        entity_ids: Vec<Uuid>,
+        /// Maximum 3DM size in bytes before optional compression, if specified.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_bytes: Option<u64>,
+        /// Optional compression of the 3DM file bytes. Compressed files use the `.3dm.zst`
+        /// extension. The response envelope stays MessagePack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compression: Option<CompressionType>,
+        /// Request ID of an `ExecKclProject` previously sent on this connection.
+        /// If omitted, the preview runs at its place in the modeling command queue.
+        /// Only one preview may be outstanding per execution. If the execution is
+        /// unavailable or finishes before capture, the server returns an error.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        execution_id: Option<Uuid>,
+    },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
 
@@ -552,6 +598,7 @@ impl ApiError {
         match self.error_code {
             // Internal errors should always be logged, as they're problems with KittyCAD programming
             Code::InternalEngine | Code::InternalApi => true,
+            Code::PreviewTooLarge => false,
             // The user did something wrong, no need to log it, as there's nothing KittyCAD programmers can fix
             Code::MessageTypeNotAcceptedForWebRTC
             | Code::MessageTypeNotAccepted
@@ -1061,6 +1108,7 @@ mod tests {
         let report = ChangeReport {
             changes: vec![],
             extrusion: None,
+            visibility_changes: vec![],
             face_owner_moves: vec![FaceOwnerMove {
                 from_owner: REQ_ID,
                 to_owner: Uuid::from_u128(1),
@@ -1073,10 +1121,44 @@ mod tests {
     }
 
     #[test]
+    fn visibility_changes_round_trip_without_topology_changes() {
+        let shown_id = Uuid::from_u128(1);
+        let wire = serde_json::json!({
+            "changes": [],
+            "visibility_changes": [
+                { "object_id": REQ_ID, "hidden": true },
+                { "object_id": shown_id, "hidden": false },
+            ],
+        });
+
+        let report = serde_json::from_value::<ChangeReport>(wire.clone()).unwrap();
+        assert!(report.changes.is_empty());
+        assert_eq!(
+            report.visibility_changes,
+            vec![
+                ObjectVisibilityChange {
+                    object_id: REQ_ID,
+                    hidden: true
+                },
+                ObjectVisibilityChange {
+                    object_id: shown_id,
+                    hidden: false
+                },
+            ],
+        );
+        assert_eq!(serde_json::to_value(report).unwrap(), wire);
+    }
+
+    #[test]
     fn empty_change_report_is_distinct_from_missing_in_success_responses() {
         let response =
             OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
-        let report = ChangeReport { changes: vec![], face_owner_moves: vec![], extrusion: None };
+        let report = ChangeReport {
+            changes: vec![],
+            face_owner_moves: vec![],
+            extrusion: None,
+            visibility_changes: vec![],
+        };
         let single = OkWebSocketResponseData::Modeling {
             modeling_response: response.clone(),
             change_report: Some(report.clone()),
@@ -1422,6 +1504,61 @@ mod tests {
             },
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn minimal_preview_export_uses_all_visible_bodies_without_a_limit_or_compression() {
+        let request = serde_json::from_value(serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID
+        }))
+        .unwrap();
+        let WebSocketRequest::PreviewExport {
+            request_id,
+            entity_ids,
+            max_bytes,
+            compression,
+            execution_id,
+        } = request
+        else {
+            panic!("expected a preview export request");
+        };
+        assert_eq!(request_id, REQ_ID);
+        assert!(entity_ids.is_empty());
+        assert_eq!(max_bytes, None);
+        assert_eq!(compression, None);
+        assert_eq!(execution_id, None);
+        assert_json_eq(
+            WebSocketRequest::PreviewExport {
+                request_id,
+                entity_ids,
+                max_bytes,
+                compression,
+                execution_id,
+            },
+            serde_json::json!({ "type": "preview_export", "request_id": REQ_ID, "entity_ids": [] }),
+        );
+    }
+
+    #[test]
+    fn preview_export_can_target_a_kcl_execution() {
+        let execution_id = Uuid::from_u128(42);
+        let fields = serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID,
+            "entity_ids": [],
+            "execution_id": execution_id,
+        });
+        let request: WebSocketRequest = serde_json::from_value(fields.clone()).unwrap();
+        assert!(matches!(
+            request,
+            WebSocketRequest::PreviewExport {
+                request_id: REQ_ID,
+                execution_id: Some(id),
+                ..
+            } if id == execution_id
+        ));
+        assert_json_eq(request, fields);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
