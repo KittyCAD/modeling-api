@@ -60,6 +60,7 @@ async fn main() -> Result<()> {
         z: -CUBE_WIDTH,
     };
     let mut sketch_batch = vec![ModelingCmdReq {
+        report_changes: false,
         cmd_id: random_id(),
         cmd: ModelingCmd::MovePathPen(MovePathPen::builder().path(path).to(start).build()),
     }];
@@ -85,6 +86,7 @@ async fn main() -> Result<()> {
             start,
         ]
         .map(|end| ModelingCmdReq {
+            report_changes: false,
             cmd_id: random_id(),
             cmd: ModelingCmd::ExtendPath(
                 ExtendPath::builder()
@@ -95,10 +97,12 @@ async fn main() -> Result<()> {
         }),
     );
     sketch_batch.push(ModelingCmdReq {
+        report_changes: false,
         cmd: ModelingCmd::ClosePath(ClosePath::builder().path_id(path_id).build()),
         cmd_id: random_id(),
     });
     sketch_batch.push(ModelingCmdReq {
+        report_changes: false,
         cmd: ModelingCmd::Extrude(Extrude::builder().target(path).distance(CUBE_WIDTH * 2.0).build()),
         cmd_id: random_id(),
     });

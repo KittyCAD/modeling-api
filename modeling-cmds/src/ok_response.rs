@@ -1308,6 +1308,11 @@ define_ok_modeling_cmd_response_enum! {
         }
 
         /// The response from the 'BooleanSubtract'.
+        ///
+        /// When available, the change report accounts for input face identities for
+        /// single-target, single-tool subtraction using the current algorithm.
+        /// It includes removals, splits, and changes to IDs or owning bodies.
+        /// Unlisted input faces retain their IDs and owners.
         #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, JsonSchema, ModelingCmdOutput)]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct BooleanSubtract {
