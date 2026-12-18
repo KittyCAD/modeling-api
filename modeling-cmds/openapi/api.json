@@ -12002,7 +12002,7 @@
             ]
           },
           {
-            "description": "Capture scene geometry at this point in the command stream and return a 3DM export.\n\nOn success, the server sends a binary MessagePack `export` response with the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`, the server sends a JSON text error with code `preview_too_large`.",
+            "description": "Capture scene geometry and return a 3DM export.\n\nBy default, the capture runs at its place in the command stream. With an `execution_id`, it runs at the next eligible batch boundary of that KCL execution.\n\nOn success, the server sends a binary MessagePack `export` response with the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`, the server sends a JSON text error with code `preview_too_large`.",
             "type": "object",
             "properties": {
               "compression": {
@@ -12015,13 +12015,19 @@
                 ]
               },
               "entity_ids": {
-                "description": "Bodies to capture. An empty list captures all visible bodies.",
+                "description": "Bodies to capture. An empty list captures all visible bodies. With an execution ID, every explicitly selected body must exist at capture time. Missing body IDs return an error without retrying.",
                 "default": [],
                 "type": "array",
                 "items": {
                   "type": "string",
                   "format": "uuid"
                 }
+              },
+              "execution_id": {
+                "nullable": true,
+                "description": "Request ID of an `ExecKclProject` previously sent on this connection. If omitted, the preview runs at its place in the modeling command queue. Only one preview may be outstanding per execution. If the execution is unavailable or finishes before capture, the server returns an error.",
+                "type": "string",
+                "format": "uuid"
               },
               "max_bytes": {
                 "nullable": true,
