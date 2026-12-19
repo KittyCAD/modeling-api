@@ -31,7 +31,7 @@ bench:
     cargo criterion -p {{macros-impl}} --bench my_benchmark
 
 # e.g. `just start-release modeling-cmds`
-# Opens a release PR for a package in this workspace
+# Prepares a release PR for a package in this workspace
 start-release pkg bump='patch':
     #!/usr/bin/env bash
     set -euxo pipefail
@@ -49,6 +49,12 @@ start-release pkg bump='patch':
     git add --all
     git commit -m "Release {{pkg}} $next_version"
     git push --set-upstream origin release/{{pkg}}/$next_version
+
+    if [[ "{{pkg}}" == modeling-cmds ]]; then
+        set +x
+        printf '\nOpen the release PR with its checklist\n%s\n' \
+            "https://github.com/KittyCAD/modeling-api/compare/main...release/modeling-cmds/${next_version}?quick_pull=1&template=modeling-cmds-release.md"
+    fi
 
 # e.g. `just finish-release modeling-cmds`
 # Assumes you just merged the PR from the `start-release` recipe.

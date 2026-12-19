@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{EngineErrorCode, ExportFile},
+    shared::{CompressionType, EngineErrorCode, ExportFile},
     ModelingCmd,
 };
 
@@ -39,6 +39,8 @@ pub enum ErrorCode {
     InvalidJson,
     /// Client sent invalid BSON.
     InvalidBson,
+    /// The encoded preview exceeds the requested size limit.
+    PreviewTooLarge,
     /// Client sent a message which is not accepted over this protocol.
     WrongProtocol,
     /// Problem sending data between client and KittyCAD API.
@@ -95,6 +97,37 @@ pub enum WebSocketRequest {
     ModelingCmdReq(ModelingCmdReq),
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
+    /// Capture scene geometry and return a 3DM export.
+    ///
+    /// By default, the capture runs at its place in the command stream. With an
+    /// `execution_id`, it runs at the next eligible batch boundary of that KCL
+    /// execution.
+    ///
+    /// On success, the server sends a binary MessagePack `export` response with
+    /// the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`,
+    /// the server sends a JSON text error with code `preview_too_large`.
+    PreviewExport {
+        /// ID to correlate with the export response.
+        request_id: Uuid,
+        /// Bodies to capture. An empty list captures all visible bodies.
+        /// With an execution ID, every explicitly selected body must exist at
+        /// capture time. Missing body IDs return an error without retrying.
+        #[serde(default)]
+        entity_ids: Vec<Uuid>,
+        /// Maximum 3DM size in bytes before optional compression, if specified.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_bytes: Option<u64>,
+        /// Optional compression of the 3DM file bytes. Compressed files use the `.3dm.zst`
+        /// extension. The response envelope stays MessagePack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compression: Option<CompressionType>,
+        /// Request ID of an `ExecKclProject` previously sent on this connection.
+        /// If omitted, the preview runs at its place in the modeling command queue.
+        /// Only one preview may be outstanding per execution. If the execution is
+        /// unavailable or finishes before capture, the server returns an error.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        execution_id: Option<Uuid>,
+    },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
 
@@ -456,6 +489,7 @@ impl ApiError {
         match self.error_code {
             // Internal errors should always be logged, as they're problems with KittyCAD programming
             Code::InternalEngine | Code::InternalApi => true,
+            Code::PreviewTooLarge => false,
             // The user did something wrong, no need to log it, as there's nothing KittyCAD programmers can fix
             Code::MessageTypeNotAcceptedForWebRTC
             | Code::MessageTypeNotAccepted
@@ -928,8 +962,14 @@ pub struct ModelingSessionData {
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::FRAC_1_SQRT_2;
+
     use super::*;
-    use crate::output;
+    use crate::{
+        assemblies::{AssemblyComponentPlacement, AssemblyPose, AssemblySolveStatus},
+        output,
+        shared::{Point3d, Point4d, Quaternion64},
+    };
 
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
 
@@ -974,6 +1014,183 @@ mod tests {
             }
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn assembly_definition_create_round_trip() {
+        let part_definition_id = Uuid::from_u128(1);
+        let part_instance_id = Uuid::from_u128(2);
+        let part_anchor_id = Uuid::from_u128(4);
+        let edge_id = Uuid::from_u128(5);
+        let second_part_instance_id = Uuid::from_u128(9);
+        let which_edge = serde_json::json!({ "id": { "edge_id": edge_id } });
+        let anchor_request = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": part_anchor_id,
+            "cmd": {
+                "type": "anchor_create",
+                "params": {
+                    "location": { "edge": { "which_edge": which_edge, "location": { "param": { "t": 1.0 } } } },
+                    "orientation": { "edge_direction": { "which_edge": which_edge } },
+                    "transforms": [
+                        { "rotate_about_z": { "degrees": 90.0 } },
+                        { "translate": { "vector": { "x": 0.0, "y": 0.0, "z": 5.0 } } },
+                    ],
+                },
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(anchor_request.clone()).unwrap();
+        assert_json_eq(decoded, anchor_request);
+
+        let anchor_response = WebSocketResponse::success(
+            Some(part_anchor_id),
+            OkWebSocketResponseData::Modeling {
+                modeling_response: output::AnchorCreate {}.into(),
+            },
+        );
+        assert_json_eq(
+            anchor_response,
+            serde_json::json!({
+                "success": true,
+                "request_id": part_anchor_id,
+                "resp": { "type": "modeling", "data": { "modeling_response": { "type": "anchor_create", "data": {} } } },
+            }),
+        );
+
+        let rotation = serde_json::json!({ "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 });
+        let pose = |pose_id, x: f64| {
+            serde_json::json!({
+                "pose_id": pose_id,
+                "placements": {
+                    (part_instance_id.to_string()): {
+                        "rotation": rotation,
+                        "translation": { "x": x, "y": 0.0, "z": 0.0 },
+                    },
+                    (second_part_instance_id.to_string()): {
+                        "rotation": rotation,
+                        "translation": { "x": -x, "y": 0.0, "z": 0.0 },
+                    },
+                },
+            })
+        };
+        let expected = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": REQ_ID,
+            "cmd": {
+                "type": "assembly_definition_create",
+                "part_instances": [
+                    {
+                        "part_instance_id": part_instance_id,
+                        "part_definition_id": part_definition_id,
+                    },
+                    {
+                        "part_instance_id": second_part_instance_id,
+                        "part_definition_id": part_definition_id,
+                    },
+                ],
+                "grounded_instance_id": part_instance_id,
+                "anchors": [
+                    { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
+                    { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
+                ],
+                "mates": [{
+                    "targets": [
+                        { "anchor_id": part_anchor_id, "part_instance_id": part_instance_id },
+                        { "anchor_id": part_anchor_id, "part_instance_id": second_part_instance_id },
+                    ],
+                    "mate_type": { "weld": {} },
+                }],
+                "poses": [pose(Uuid::from_u128(7), 10.0), pose(Uuid::from_u128(8), 20.0)],
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(expected.clone()).unwrap();
+        assert_json_eq(decoded, expected);
+    }
+
+    #[test]
+    fn assembly_solve_round_trip() {
+        let assembly_definition_id = Uuid::from_u128(1);
+        let starting_pose_id = Uuid::from_u128(2);
+        let result_pose_id = Uuid::from_u128(3);
+        let part_instance_id = Uuid::from_u128(4);
+        let request = serde_json::json!({
+            "type": "modeling_cmd_req",
+            "cmd_id": REQ_ID,
+            "cmd": {
+                "type": "assembly_solve",
+                "assembly_definition_id": assembly_definition_id,
+                "pose_id_initial": starting_pose_id,
+                "pose_id_result": result_pose_id,
+            },
+        });
+        let decoded: WebSocketRequest = serde_json::from_value(request.clone()).unwrap();
+        assert_json_eq(decoded, request);
+
+        let pose = AssemblyPose {
+            pose_id: result_pose_id,
+            placements: HashMap::from([(
+                part_instance_id,
+                AssemblyComponentPlacement {
+                    rotation: Quaternion64(Point4d {
+                        x: 0.0,
+                        y: 0.0,
+                        z: FRAC_1_SQRT_2,
+                        w: FRAC_1_SQRT_2,
+                    }),
+                    translation: Point3d {
+                        x: 20.0.into(),
+                        y: 1.0.into(),
+                        z: 0.0.into(),
+                    },
+                },
+            )]),
+        };
+        let expected_pose = serde_json::json!({
+            "pose_id": result_pose_id,
+            "placements": {
+                (part_instance_id.to_string()): {
+                    "rotation": { "x": 0.0, "y": 0.0, "z": FRAC_1_SQRT_2, "w": FRAC_1_SQRT_2 },
+                    "translation": { "x": 20.0, "y": 1.0, "z": 0.0 },
+                },
+            },
+        });
+        for (status, expected_status) in [
+            (AssemblySolveStatus::Satisfied, "satisfied"),
+            (AssemblySolveStatus::Overconstrained, "overconstrained"),
+            (AssemblySolveStatus::AttemptLimit, "attempt_limit"),
+        ] {
+            let response = WebSocketResponse::success(
+                Some(REQ_ID),
+                OkWebSocketResponseData::Modeling {
+                    modeling_response: output::AssemblySolve {
+                        pose_id_initial: starting_pose_id,
+                        pose: pose.clone(),
+                        status,
+                    }
+                    .into(),
+                },
+            );
+            let expected = serde_json::json!({
+                "success": true,
+                "request_id": REQ_ID,
+                "resp": {
+                    "type": "modeling",
+                    "data": {
+                        "modeling_response": {
+                            "type": "assembly_solve",
+                            "data": {
+                                "pose_id_initial": starting_pose_id,
+                                "pose": expected_pose,
+                                "status": expected_status,
+                            },
+                        },
+                    },
+                },
+            });
+            let decoded: WebSocketResponse = serde_json::from_value(expected.clone()).unwrap();
+            assert_eq!(decoded, response);
+            assert_json_eq(response, expected);
+        }
     }
 
     #[test]
@@ -1079,6 +1296,61 @@ mod tests {
             },
         });
         assert_json_eq(actual, expected);
+    }
+
+    #[test]
+    fn minimal_preview_export_uses_all_visible_bodies_without_a_limit_or_compression() {
+        let request = serde_json::from_value(serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID
+        }))
+        .unwrap();
+        let WebSocketRequest::PreviewExport {
+            request_id,
+            entity_ids,
+            max_bytes,
+            compression,
+            execution_id,
+        } = request
+        else {
+            panic!("expected a preview export request");
+        };
+        assert_eq!(request_id, REQ_ID);
+        assert!(entity_ids.is_empty());
+        assert_eq!(max_bytes, None);
+        assert_eq!(compression, None);
+        assert_eq!(execution_id, None);
+        assert_json_eq(
+            WebSocketRequest::PreviewExport {
+                request_id,
+                entity_ids,
+                max_bytes,
+                compression,
+                execution_id,
+            },
+            serde_json::json!({ "type": "preview_export", "request_id": REQ_ID, "entity_ids": [] }),
+        );
+    }
+
+    #[test]
+    fn preview_export_can_target_a_kcl_execution() {
+        let execution_id = Uuid::from_u128(42);
+        let fields = serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID,
+            "entity_ids": [],
+            "execution_id": execution_id,
+        });
+        let request: WebSocketRequest = serde_json::from_value(fields.clone()).unwrap();
+        assert!(matches!(
+            request,
+            WebSocketRequest::PreviewExport {
+                request_id: REQ_ID,
+                execution_id: Some(id),
+                ..
+            } if id == execution_id
+        ));
+        assert_json_eq(request, fields);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
