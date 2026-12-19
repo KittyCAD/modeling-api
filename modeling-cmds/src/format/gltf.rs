@@ -78,6 +78,13 @@ pub mod export {
         #[cfg_attr(feature = "ts-rs", ts(optional))]
         pub tessellation: Option<crate::format::tessellation::Options>,
 
+        /// Include offline Studio viewport data, including hidden bodies and their IDs,
+        /// native selection topology, and sketch frames. Applies to full-scene visual
+        /// exports with geometry UUIDs, sketches, and regions enabled.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts-rs", ts(optional))]
+        pub studio_viewport: Option<bool>,
+
         /// Named views in the scene.
         #[builder(default)]
         #[serde(skip_serializing_if = "HashMap::is_empty")]
