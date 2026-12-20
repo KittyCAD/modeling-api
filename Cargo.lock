@@ -2747,9 +2747,9 @@ dependencies = [
 
 [[package]]
 name = "kcl-api"
-version = "0.2.199"
+version = "0.2.202"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f5a7b1b7c89e0ecc291d52aed03e228cfce06bcb14aa9caa4038ec3ac4aa6dc"
+checksum = "5efdd88c51b3fb2be20d7d744a244b495a44fb98e4675761a745c2584b3b6398"
 dependencies = [
  "arbitrary",
  "euler",
@@ -2770,9 +2770,9 @@ dependencies = [
 
 [[package]]
 name = "kcl-error"
-version = "0.2.199"
+version = "0.2.202"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19ad6d474b3bcbeb060e7a63ecfc5a646c893513cb336f12603035a18a3d017e"
+checksum = "bf8ba5d925c81ff3cfba8388751f21bf61516a7019fe1868050d84b68a9ff1f7"
 dependencies = [
  "miette",
  "schemars 0.8.22",
