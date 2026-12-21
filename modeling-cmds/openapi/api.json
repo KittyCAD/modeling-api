@@ -5064,6 +5064,11 @@
                   }
                 ]
               },
+              "stream_viewport": {
+                "nullable": true,
+                "description": "Stream a standalone Studio viewport GLB export under one request ID. The visible viewport.glb is followed by topology.json and, when hiddenBodyIds is nonempty, hidden.glb. A failure ends the stream. Older servers may return a single ordinary export instead.",
+                "type": "boolean"
+              },
               "type": {
                 "type": "string",
                 "enum": [

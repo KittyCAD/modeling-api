@@ -702,6 +702,13 @@ define_modeling_cmd_enum! {
             /// Optional compression of the complete binary MessagePack response. Defaults to uncompressed.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub compression: Option<crate::shared::CompressionType>,
+            /// Stream a standalone Studio viewport GLB export under one request ID.
+            /// The visible viewport.glb is followed by topology.json and, when hiddenBodyIds
+            /// is nonempty, hidden.glb. A failure ends the stream. Older servers may return
+            /// a single ordinary export instead.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            #[cfg_attr(feature = "ts-rs", ts(optional))]
+            pub stream_viewport: Option<bool>,
         }
 
         /// Export the scene to a file.
