@@ -97,7 +97,11 @@ pub enum WebSocketRequest {
     ModelingCmdReq(ModelingCmdReq),
     /// A sequence of modeling requests. If any request fails, following requests will not be tried.
     ModelingCmdBatchReq(ModelingBatch),
-    /// Capture scene geometry at this point in the command stream and return a 3DM export.
+    /// Capture scene geometry and return a 3DM export.
+    ///
+    /// By default, the capture runs at its place in the command stream. With an
+    /// `execution_id`, it runs at the next eligible batch boundary of that KCL
+    /// execution.
     ///
     /// On success, the server sends a binary MessagePack `export` response with
     /// the 3DM file in `resp.data.files`. If the encoded file exceeds `max_bytes`,
@@ -106,6 +110,8 @@ pub enum WebSocketRequest {
         /// ID to correlate with the export response.
         request_id: Uuid,
         /// Bodies to capture. An empty list captures all visible bodies.
+        /// With an execution ID, every explicitly selected body must exist at
+        /// capture time. Missing body IDs return an error without retrying.
         #[serde(default)]
         entity_ids: Vec<Uuid>,
         /// Maximum 3DM size in bytes before optional compression, if specified.
@@ -115,6 +121,12 @@ pub enum WebSocketRequest {
         /// extension. The response envelope stays MessagePack.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         compression: Option<CompressionType>,
+        /// Request ID of an `ExecKclProject` previously sent on this connection.
+        /// If omitted, the preview runs at its place in the modeling command queue.
+        /// Only one preview may be outstanding per execution. If the execution is
+        /// unavailable or finishes before capture, the server returns an error.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        execution_id: Option<Uuid>,
     },
     /// The client-to-server Ping to ensure the WebSocket stays alive.
     Ping {},
@@ -1298,6 +1310,7 @@ mod tests {
             entity_ids,
             max_bytes,
             compression,
+            execution_id,
         } = request
         else {
             panic!("expected a preview export request");
@@ -1306,6 +1319,38 @@ mod tests {
         assert!(entity_ids.is_empty());
         assert_eq!(max_bytes, None);
         assert_eq!(compression, None);
+        assert_eq!(execution_id, None);
+        assert_json_eq(
+            WebSocketRequest::PreviewExport {
+                request_id,
+                entity_ids,
+                max_bytes,
+                compression,
+                execution_id,
+            },
+            serde_json::json!({ "type": "preview_export", "request_id": REQ_ID, "entity_ids": [] }),
+        );
+    }
+
+    #[test]
+    fn preview_export_can_target_a_kcl_execution() {
+        let execution_id = Uuid::from_u128(42);
+        let fields = serde_json::json!({
+            "type": "preview_export",
+            "request_id": REQ_ID,
+            "entity_ids": [],
+            "execution_id": execution_id,
+        });
+        let request: WebSocketRequest = serde_json::from_value(fields.clone()).unwrap();
+        assert!(matches!(
+            request,
+            WebSocketRequest::PreviewExport {
+                request_id: REQ_ID,
+                execution_id: Some(id),
+                ..
+            } if id == execution_id
+        ));
+        assert_json_eq(request, fields);
     }
 
     fn assert_json_eq<T: Serialize>(actual: T, expected: serde_json::Value) {
