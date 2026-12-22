@@ -719,7 +719,7 @@ pub enum AnnotationMbdLeaderPosition {
 
     /// Measures the Angle dimension from the given "from" face
     /// Currently requires both faces to be planar and non-parallel
-    /// Note use a negative Y offset within the AnnotationMbdBasicDimension 
+    /// Note use a negative Y offset within the AnnotationBasicDimension 
     /// to request an exterior angle measurement, otherwise the interior angle is measured.
     AngleFrom {},
 
