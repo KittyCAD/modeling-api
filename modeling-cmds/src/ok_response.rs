@@ -11,6 +11,47 @@ fn bool_true() -> bool {
     true
 }
 
+fn deserialize_feature_report<'de, D>(
+    deserializer: D,
+) -> Result<zoo_manufacturing_types::features::FeatureReport, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use std::collections::HashMap;
+
+    use serde_with::{serde_as, DisplayFromStr, PickFirst};
+    use zoo_manufacturing_types::{
+        features::{FaceMap, FeatureReport, Features},
+        hole::{Hole, HoleIndex},
+    };
+
+    #[derive(Deserialize)]
+    struct Report {
+        faces: Vec<FaceMap>,
+        features: ReportFeatures,
+    }
+
+    #[serde_as]
+    #[derive(Deserialize)]
+    struct ReportFeatures {
+        // Untagged WebSocket responses buffer JSON map keys as strings before
+        // deserializing the report. Binary formats can still supply integers.
+        #[serde_as(deserialize_as = "HashMap<PickFirst<(_, DisplayFromStr)>, _>")]
+        holes: HashMap<usize, Hole>,
+    }
+
+    let Report { faces, features } = Report::deserialize(deserializer)?;
+    let holes = features
+        .holes
+        .into_iter()
+        .map(|(id, hole)| (HoleIndex(id), hole))
+        .collect();
+    Ok(FeatureReport {
+        faces,
+        features: Features { holes },
+    })
+}
+
 define_ok_modeling_cmd_response_enum! {
     /// Output from Modeling API commands.
     pub mod output {
@@ -1440,6 +1481,7 @@ define_ok_modeling_cmd_response_enum! {
         #[schemars(rename = "FeatureReportCommandResponse")]
         pub struct FeatureReport {
             /// Detected manufacturing features and their face map. Lengths are in meters and angles are in radians.
+            #[serde(deserialize_with = "super::deserialize_feature_report")]
             pub report_json: zoo_manufacturing_types::features::FeatureReport,
         }
 
@@ -1533,6 +1575,17 @@ mod tests {
             serde_json::to_value(OkModelingCmdResponse::from(response)).unwrap(),
             wire
         );
+
+        #[cfg(feature = "websocket")]
+        {
+            let envelope = json!({
+                "success": true,
+                "request_id": null,
+                "resp": {"type": "modeling", "data": {"modeling_response": wire}}
+            });
+            let response: crate::websocket::WebSocketResponse = serde_json::from_str(&envelope.to_string()).unwrap();
+            assert_eq!(serde_json::to_value(response).unwrap(), envelope);
+        }
     }
 
     #[test]
