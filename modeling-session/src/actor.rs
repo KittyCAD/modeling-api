@@ -57,7 +57,9 @@ pub async fn start(
                             WebSocketResponse::Success(s) => {
                                 let resp = s.resp;
                                 match resp {
-                                    OkWebSocketResponseData::Modeling { modeling_response } => Ok(modeling_response),
+                                    OkWebSocketResponseData::Modeling { modeling_response, .. } => {
+                                        Ok(modeling_response)
+                                    }
                                     _ => {
                                         // This request ID should be for a modeling request. Something's gone very wrong.
                                         Err(RunCommandError::ServerSentWrongType)
