@@ -944,6 +944,19 @@
             "additionalProperties": false
           },
           {
+            "description": "Measures the Angle dimension from the given \"from\" face Currently requires both faces to be planar and non-parallel Note use a negative Y offset within the AnnotationBasicDimension to request an exterior angle measurement, otherwise the interior angle is measured.",
+            "type": "object",
+            "properties": {
+              "angle_from": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "angle_from"
+            ],
+            "additionalProperties": false
+          },
+          {
             "description": "Used in dimension measurements for the to_entity_leader_pos field. Automatically determines which type of leader position to use. If the entity is planar and this is a to_entity_leader_pos dimension field, then StepFrom is used. If the entity is circular or cylindrical, Centroid is used. If the entity is a linear edge NormalizedPos { 0.5, N/A } is used If no other cases apply, then NormalizedPos { 0.5, 0.5 } is used",
             "type": "object",
             "properties": {
