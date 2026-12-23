@@ -1579,13 +1579,13 @@ mod tests {
                     "faces": [{"id": 3, "uuid": null}, {"id": 4, "uuid": null}],
                     "features": {
                         "holes": {
-                            "1": {"Through": {
+                            "1": {"through": {
                                 "profile": [
-                                    {"Cylinder": {"depth": 0.010, "radius": 0.003, "face_ids": [3]}},
-                                    {"Cone": {"depth": 0.002, "start_radius": 0.003, "end_radius": 0.005, "face_ids": [4]}}
+                                    {"cylinder": {"depth": 0.010, "radius": 0.003, "face_ids": [3]}},
+                                    {"cone": {"depth": 0.002, "start_radius": 0.003, "end_radius": 0.005, "face_ids": [4]}}
                                 ],
-                                "start_opening": "Straight",
-                                "end_opening": "CounterSink"
+                                "start_opening": "straight",
+                                "end_opening": "counter_sink"
                             }}
                         }
                     }
