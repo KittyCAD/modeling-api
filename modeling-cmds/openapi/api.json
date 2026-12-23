@@ -9378,6 +9378,27 @@
             ]
           },
           {
+            "description": "Analyze manufacturing features of a solid in the current scene.",
+            "type": "object",
+            "properties": {
+              "object_id": {
+                "description": "Scene object ID, such as the ID returned by `ImportFiles`.",
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "feature_report"
+                ]
+              }
+            },
+            "required": [
+              "object_id",
+              "type"
+            ]
+          },
+          {
             "description": "Offset a surface by a given distance.",
             "type": "object",
             "properties": {
