@@ -810,6 +810,7 @@ pub struct AnnotationMbdControlFrame {
 pub struct AnnotationMbdBasicDimension {
     /// If true, the entity "feature" type is automatically detected and measured accordignly
     #[serde(default)]
+    #[builder(default)]
     pub feature_detection_type: AnnotationMbdFeatureDetectionType,
     /// Type of symbol to use for this dimension (if required)
     pub symbol: Option<MbdSymbol>,
