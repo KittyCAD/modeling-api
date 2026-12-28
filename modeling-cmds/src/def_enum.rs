@@ -2893,7 +2893,9 @@ define_modeling_cmd_enum! {
         #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
         #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
         pub struct FeatureReport {
-            /// Scene object ID, such as the ID returned by `ImportFiles`.
+            /// ID of a scene object containing a B-rep solid, such as the ID returned
+            /// by `ImportFiles` when importing a STEP file as a B-rep.
+            /// Mesh-only objects are unsupported.
             pub object_id: Uuid,
         }
 

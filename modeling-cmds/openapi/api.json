@@ -9395,7 +9395,7 @@
             "type": "object",
             "properties": {
               "object_id": {
-                "description": "Scene object ID, such as the ID returned by `ImportFiles`.",
+                "description": "ID of a scene object containing a B-rep solid, such as the ID returned by `ImportFiles` when importing a STEP file as a B-rep. Mesh-only objects are unsupported.",
                 "type": "string",
                 "format": "uuid"
               },
