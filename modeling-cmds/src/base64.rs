@@ -70,6 +70,14 @@ impl std::fmt::Display for CouldNotDecodeBase64Data {
 
 impl std::error::Error for CouldNotDecodeBase64Data {}
 
+impl std::str::FromStr for Base64Data {
+    type Err = CouldNotDecodeBase64Data;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::try_from(value)
+    }
+}
+
 impl TryFrom<&str> for Base64Data {
     type Error = CouldNotDecodeBase64Data;
 
