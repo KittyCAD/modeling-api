@@ -757,6 +757,24 @@ impl AnnotationMbdToleranceDisplay {
     }
 }
 
+/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdFeatureDetectionType {
+    ///Features are not automatically detected
+    #[default]
+    None,
+    ///All supported feature types are automatically detected and with their default dimension information.
+    ///For example, if a cylindrical hole was tagged, the hole diameter dimension would be calculated
+    ///Or if a chamfer was tagged, the setback x angle would be determined.
+    All,
+}
+
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -790,6 +808,9 @@ pub struct AnnotationMbdControlFrame {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AnnotationMbdBasicDimension {
+    /// If true, the entity "feature" type is automatically detected and measured accordignly
+    #[serde(default)]
+    pub feature_detection_type: AnnotationMbdFeatureDetectionType,
     /// Type of symbol to use for this dimension (if required)
     pub symbol: Option<MbdSymbol>,
     /// The explicitly defined dimension.
