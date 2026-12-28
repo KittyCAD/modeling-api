@@ -100,7 +100,14 @@ impl Session {
         // This takes in a command and its ID, and makes a WebSocket message containing that command.
         let (tx, rx) = oneshot::channel();
         self.actor_tx
-            .send(actor::Request::SendModelingCmd(ModelingCmdReq { cmd, cmd_id }, tx))
+            .send(actor::Request::SendModelingCmd(
+                ModelingCmdReq {
+                    cmd,
+                    cmd_id,
+                    report_changes: false,
+                },
+                tx,
+            ))
             .await
             .map_err(|_| Box::new(RunCommandError::ActorFailed))?;
         rx.await.map_err(|_| Box::new(RunCommandError::ActorFailed))??;

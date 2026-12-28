@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     id::ModelingCmdId,
     ok_response::OkModelingCmdResponse,
-    shared::{CompressionType, EngineErrorCode, ExportFile},
+    shared::{CompressionType, EngineErrorCode, EntityType, ExportFile},
     ModelingCmd,
 };
 
@@ -63,11 +63,99 @@ impl From<EngineErrorCode> for ErrorCode {
     }
 }
 
+/// An entity as it existed on one side of a modeling operation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct TopologyEntity {
+    /// Engine identity at this point in the operation.
+    pub id: Uuid,
+    /// Engine entity type at this point in the operation.
+    pub entity_type: EntityType,
+    /// Owning body, when applicable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<Uuid>,
+}
+
+/// Changes within the command's documented reporting scope.
+///
+/// An absent report makes no guarantee about what changed. A report with no
+/// entries means no changes within that command's reporting scope.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ChangeReport {
+    /// Topology correspondence records.
+    pub changes: Vec<TopologyChange>,
+    /// Faces that retain their IDs and move between the same two bodies.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub face_owner_moves: Vec<FaceOwnerMove>,
+    /// Visibility updates for commands that report them, including objects created hidden.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visibility_changes: Vec<ObjectVisibilityChange>,
+}
+
+/// The visibility of an object after the command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ObjectVisibilityChange {
+    /// The object whose visibility changed.
+    pub object_id: Uuid,
+    /// Whether the object is hidden after the command. Hiding leaves the object in the scene.
+    pub hidden: bool,
+}
+
+/// Faces that keep their IDs and move from one owning body to another.
+///
+/// For example, if subtraction moves faces F1 and F2 from body A to body B,
+/// one entry has `from_owner = A`, `to_owner = B`, and `face_ids = [F1, F2]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct FaceOwnerMove {
+    /// Body that owned these faces before the operation.
+    pub from_owner: Uuid,
+    /// Body that owns these faces after the operation.
+    pub to_owner: Uuid,
+    /// Unchanged face identities. Splits and removals are reported separately.
+    pub face_ids: Vec<Uuid>,
+}
+
+/// An observed relationship across a modeling operation.
+#[allow(missing_docs)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum TopologyChange {
+    /// A new entity with zero or more contributing entities.
+    Generated {
+        sources: Vec<TopologyEntity>,
+        output: TopologyEntity,
+    },
+    /// An entity with no surviving successor.
+    Removed { input: TopologyEntity },
+    /// One input has multiple successors, any one of which may keep its ID.
+    Split {
+        input: TopologyEntity,
+        outputs: Vec<TopologyEntity>,
+    },
+    /// Multiple inputs contribute to a single successor.
+    Merged {
+        inputs: Vec<TopologyEntity>,
+        output: TopologyEntity,
+    },
+    /// This output corresponds to an entity on the source instance.
+    Copied {
+        input: TopologyEntity,
+        output: TopologyEntity,
+    },
+    /// One entity continues with a change in ID, kind, or owner.
+    Modified {
+        input: TopologyEntity,
+        output: TopologyEntity,
+    },
+}
+
 /// A graphics command submitted to the KittyCAD engine via the Modeling API.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[cfg_attr(feature = "derive-jsonschema-on-enums", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct ModelingCmdReq {
+    /// Request a change report for this command's documented reporting scope.
+    #[serde(default, skip_serializing_if = "crate::def_enum::is_false")]
+    pub report_changes: bool,
     /// Which command to submit to the Kittycad engine.
     pub cmd: ModelingCmd,
     /// ID of command being submitted.
@@ -182,6 +270,7 @@ pub struct ModelingBatch {
     pub batch_id: ModelingCmdId,
     /// If false or omitted, responses to each batch command will just be Ok(()).
     /// If true, responses will be the actual response data for that modeling command.
+    /// A member that requests a change report also enables full responses for the batch.
     #[serde(default)]
     pub responses: bool,
 }
@@ -250,6 +339,9 @@ pub enum OkWebSocketResponseData {
     Modeling {
         /// The result of the command.
         modeling_response: OkModelingCmdResponse,
+        /// Changes observed while executing this command, when available.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        change_report: Option<ChangeReport>,
     },
     /// Response to a ModelingBatch.
     ModelingBatch {
@@ -347,6 +439,9 @@ pub enum BatchResponse {
     Success {
         /// Response to the modeling command.
         response: OkModelingCmdResponse,
+        /// Changes observed for this batch member, when available.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        change_report: Option<ChangeReport>,
     },
     /// Response sent when a request did not succeed.
     Failure {
@@ -974,6 +1069,100 @@ mod tests {
     const REQ_ID: Uuid = uuid::uuid!("cc30d5e2-482b-4498-b5d2-6131c30a50a4");
 
     #[test]
+    fn change_reports_are_opt_in_for_single_and_batch_commands() {
+        let legacy = serde_json::json!({
+            "cmd_id": REQ_ID,
+            "cmd": {"type": "get_entity_type", "entity_id": REQ_ID}
+        });
+        let mut request: ModelingCmdReq = serde_json::from_value(legacy.clone()).unwrap();
+        assert!(!request.report_changes);
+        assert_eq!(serde_json::to_value(&request).unwrap(), legacy);
+
+        request.report_changes = true;
+        let batch = ModelingBatch {
+            requests: vec![request, serde_json::from_value(legacy).unwrap()],
+            ..Default::default()
+        };
+        let wire = serde_json::to_value(&batch).unwrap();
+        assert_eq!(wire["requests"][0]["report_changes"], true);
+        assert!(wire["requests"][1].get("report_changes").is_none());
+        assert!(serde_json::from_value::<ModelingBatch>(wire).unwrap().requests[0].report_changes);
+    }
+
+    #[test]
+    fn grouped_face_owner_moves_round_trip() {
+        let report = ChangeReport {
+            changes: vec![],
+            visibility_changes: vec![],
+            face_owner_moves: vec![FaceOwnerMove {
+                from_owner: REQ_ID,
+                to_owner: Uuid::from_u128(1),
+                face_ids: vec![Uuid::from_u128(2), Uuid::from_u128(3)],
+            }],
+        };
+        let wire = serde_json::to_value(&report).unwrap();
+        assert_eq!(wire["face_owner_moves"][0]["face_ids"].as_array().unwrap().len(), 2);
+        assert_eq!(serde_json::from_value::<ChangeReport>(wire).unwrap(), report);
+    }
+
+    #[test]
+    fn visibility_changes_round_trip_without_topology_changes() {
+        let shown_id = Uuid::from_u128(1);
+        let wire = serde_json::json!({
+            "changes": [],
+            "visibility_changes": [
+                { "object_id": REQ_ID, "hidden": true },
+                { "object_id": shown_id, "hidden": false },
+            ],
+        });
+
+        let report = serde_json::from_value::<ChangeReport>(wire.clone()).unwrap();
+        assert!(report.changes.is_empty());
+        assert_eq!(
+            report.visibility_changes,
+            vec![
+                ObjectVisibilityChange {
+                    object_id: REQ_ID,
+                    hidden: true
+                },
+                ObjectVisibilityChange {
+                    object_id: shown_id,
+                    hidden: false
+                },
+            ],
+        );
+        assert_eq!(serde_json::to_value(report).unwrap(), wire);
+    }
+
+    #[test]
+    fn empty_change_report_is_distinct_from_missing_in_success_responses() {
+        let response =
+            OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints { control_points: vec![] });
+        let report = ChangeReport {
+            changes: vec![],
+            face_owner_moves: vec![],
+            visibility_changes: vec![],
+        };
+        let single = OkWebSocketResponseData::Modeling {
+            modeling_response: response.clone(),
+            change_report: Some(report.clone()),
+        };
+        let wire = serde_json::to_value(&single).unwrap();
+        assert_eq!(wire["data"]["change_report"], serde_json::json!({ "changes": [] }));
+        assert_eq!(serde_json::from_value::<OkWebSocketResponseData>(wire).unwrap(), single);
+
+        for change_report in [None, Some(report)] {
+            let result = BatchResponse::Success {
+                response: response.clone(),
+                change_report: change_report.clone(),
+            };
+            let wire = serde_json::to_value(&result).unwrap();
+            assert_eq!(wire.get("change_report").is_some(), change_report.is_some());
+            assert_eq!(serde_json::from_value::<BatchResponse>(wire).unwrap(), result);
+        }
+    }
+
+    #[test]
     fn reconnect_response_round_trip() {
         let response = WebSocketResponse::success(None, OkWebSocketResponseData::Reconnect {});
         let expected = serde_json::json!({
@@ -995,6 +1184,7 @@ mod tests {
             success: true,
             request_id: Some(REQ_ID),
             resp: OkWebSocketResponseData::Modeling {
+                change_report: None,
                 modeling_response: OkModelingCmdResponse::CurveGetControlPoints(output::CurveGetControlPoints {
                     control_points: vec![],
                 }),
@@ -1045,6 +1235,7 @@ mod tests {
         let anchor_response = WebSocketResponse::success(
             Some(part_anchor_id),
             OkWebSocketResponseData::Modeling {
+                change_report: None,
                 modeling_response: output::AnchorCreate {}.into(),
             },
         );
@@ -1162,6 +1353,7 @@ mod tests {
             let response = WebSocketResponse::success(
                 Some(REQ_ID),
                 OkWebSocketResponseData::Modeling {
+                    change_report: None,
                     modeling_response: output::AssemblySolve {
                         pose_id_initial: starting_pose_id,
                         pose: pose.clone(),
