@@ -1905,6 +1905,11 @@ define_modeling_cmd_enum! {
             /// Positive finite geometric tolerance in millimeters. Defaults to 0.00001.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub tolerance: Option<f64>,
+            /// Controls whether the plane passing through the object is interpreted as a section
+            /// view.
+            #[builder(default)]
+            #[serde(default, skip_serializing_if = "super::is_false")]
+            pub section: bool,
         }
 
         /// Enum containing the variety of image formats snapshots may be exported to.

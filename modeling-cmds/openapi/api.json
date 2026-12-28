@@ -7618,6 +7618,10 @@
                 "format": "uint32",
                 "minimum": 2
               },
+              "section": {
+                "description": "Controls whether the plane passing through the object is interpreted as a section view.",
+                "type": "boolean"
+              },
               "tolerance": {
                 "nullable": true,
                 "description": "Positive finite geometric tolerance in millimeters. Defaults to 0.00001.",
