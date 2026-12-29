@@ -757,6 +757,33 @@ impl AnnotationMbdToleranceDisplay {
     }
 }
 
+/// Which features the engine automatically detects and measures for an MBD basic dimension.
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+#[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
+#[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
+pub enum AnnotationMbdFeatureDetectionType {
+    ///Features are not automatically detected
+    #[default]
+    None,
+    ///All supported feature types are automatically detected and with their default dimension information.
+    ///For example, if a cylindrical hole was tagged, the hole diameter dimension would be calculated
+    ///Or if a chamfer was tagged, the setback x angle would be determined.
+    All,
+}
+
+impl AnnotationMbdFeatureDetectionType {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
+}
+
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
 #[serde(rename_all = "snake_case")]
@@ -790,6 +817,11 @@ pub struct AnnotationMbdControlFrame {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AnnotationMbdBasicDimension {
+    /// Controls automatic feature detection and measurement. Defaults to `none` (disabled).
+    #[serde(default, skip_serializing_if = "AnnotationMbdFeatureDetectionType::is_default")]
+    #[schemars(skip_serializing_if = "AnnotationMbdFeatureDetectionType::skip_schema_default")]
+    #[builder(default)]
+    pub feature_detection_type: AnnotationMbdFeatureDetectionType,
     /// Type of symbol to use for this dimension (if required)
     pub symbol: Option<MbdSymbol>,
     /// The explicitly defined dimension.
