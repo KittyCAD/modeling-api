@@ -740,7 +740,7 @@
             "format": "double"
           },
           "feature_detection_type": {
-            "description": "If true, the entity \"feature\" type is automatically detected and measured accordignly",
+            "description": "Controls automatic feature detection and measurement. Defaults to `none` (disabled).",
             "default": "none",
             "allOf": [
               {
@@ -872,7 +872,7 @@
         ]
       },
       "AnnotationMbdFeatureDetectionType": {
-        "description": "Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension",
+        "description": "Which features the engine automatically detects and measures for an MBD basic dimension.",
         "oneOf": [
           {
             "description": "Features are not automatically detected",

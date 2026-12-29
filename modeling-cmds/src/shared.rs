@@ -757,7 +757,7 @@ impl AnnotationMbdToleranceDisplay {
     }
 }
 
-/// Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension
+/// Which features the engine automatically detects and measures for an MBD basic dimension.
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS))]
@@ -808,7 +808,7 @@ pub struct AnnotationMbdControlFrame {
 #[cfg_attr(feature = "ts-rs", ts(export_to = "ModelingCmd.ts"))]
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AnnotationMbdBasicDimension {
-    /// If true, the entity "feature" type is automatically detected and measured accordignly
+    /// Controls automatic feature detection and measurement. Defaults to `none` (disabled).
     #[serde(default)]
     #[builder(default)]
     pub feature_detection_type: AnnotationMbdFeatureDetectionType,
