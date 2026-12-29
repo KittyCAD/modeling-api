@@ -739,6 +739,15 @@
             "type": "number",
             "format": "double"
           },
+          "feature_detection_type": {
+            "description": "If true, the entity \"feature\" type is automatically detected and measured accordignly",
+            "default": "none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationMbdFeatureDetectionType"
+              }
+            ]
+          },
           "override_text": {
             "nullable": true,
             "description": "If provided, all content within the basic dimension is overridden by the given text.",
@@ -858,6 +867,25 @@
             "type": "string",
             "enum": [
               "fillet"
+            ]
+          }
+        ]
+      },
+      "AnnotationMbdFeatureDetectionType": {
+        "description": "Parameters for defining how a symmetric or asymmetric tolerance value is displayed within an AnnotationMbdBasicDimension",
+        "oneOf": [
+          {
+            "description": "Features are not automatically detected",
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          {
+            "description": "All supported feature types are automatically detected and with their default dimension information. For example, if a cylindrical hole was tagged, the hole diameter dimension would be calculated Or if a chamfer was tagged, the setback x angle would be determined.",
+            "type": "string",
+            "enum": [
+              "all"
             ]
           }
         ]
