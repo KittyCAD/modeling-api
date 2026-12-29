@@ -774,6 +774,15 @@ pub enum AnnotationMbdFeatureDetectionType {
     All,
 }
 
+impl AnnotationMbdFeatureDetectionType {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
+
+    fn skip_schema_default(_: &Self) -> bool {
+        false
+    }
+}
 
 /// Parameters for defining an MBD Geometric control frame
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Builder)]
@@ -809,7 +818,8 @@ pub struct AnnotationMbdControlFrame {
 #[cfg_attr(not(feature = "unstable_exhaustive"), non_exhaustive)]
 pub struct AnnotationMbdBasicDimension {
     /// Controls automatic feature detection and measurement. Defaults to `none` (disabled).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "AnnotationMbdFeatureDetectionType::is_default")]
+    #[schemars(skip_serializing_if = "AnnotationMbdFeatureDetectionType::skip_schema_default")]
     #[builder(default)]
     pub feature_detection_type: AnnotationMbdFeatureDetectionType,
     /// Type of symbol to use for this dimension (if required)
