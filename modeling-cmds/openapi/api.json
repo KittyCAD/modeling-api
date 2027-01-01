@@ -7606,6 +7606,10 @@
                   }
                 ]
               },
+              "include_annotations": {
+                "description": "Include visible model annotations attached to the projected solid.",
+                "type": "boolean"
+              },
               "object_id": {
                 "description": "UUID of the BREP body to project. Other scene bodies do not occlude it.",
                 "type": "string",
