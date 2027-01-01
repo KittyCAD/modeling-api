@@ -719,7 +719,7 @@ pub enum AnnotationMbdLeaderPosition {
 
     /// Measures the Angle dimension from the given "from" face
     /// Currently requires both faces to be planar and non-parallel
-    /// Note use a negative Y offset within the AnnotationBasicDimension 
+    /// Note use a negative Y offset within the AnnotationBasicDimension
     /// to request an exterior angle measurement, otherwise the interior angle is measured.
     AngleFrom {},
 
@@ -2254,87 +2254,6 @@ impl ExtrudedFaceInfo {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn quaternion64_defaults_to_identity() {
-        assert_eq!(
-            Quaternion64::default().0,
-            Point4d {
-                x: 0.0,
-                y: 0.0,
-                z: 0.0,
-                w: 1.0,
-            }
-        );
-    }
-
-    #[test]
-    fn circular_arc_winding_defaults_to_counterclockwise() {
-        let wire = json!({"origin": {"x": 0.0, "y": 0.0}, "radius": 5.0,
-            "start_angle": 0.0, "end_angle": std::f64::consts::FRAC_PI_2});
-        let arc: CircularArc2d = serde_json::from_value(wire).unwrap();
-        assert_eq!(arc.winding, Winding::Counterclockwise);
-
-        let built = CircularArc2d::builder()
-            .origin(arc.origin)
-            .radius(arc.radius)
-            .start_angle(arc.start_angle)
-            .end_angle(arc.end_angle)
-            .build();
-        assert_eq!(built.winding, Winding::Counterclockwise);
-        assert_eq!(serde_json::to_value(built).unwrap()["winding"], "counterclockwise");
-    }
-
-    #[test]
-    fn orthographic_projection_non_rational_nurbs_omits_weights() {
-        let wire = json!({"type": "nurbs", "control_points": [{"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 0.0}],
-            "knot_vector": [0.0, 0.0, 1.0, 1.0], "order": 2});
-        let parsed: crate::shared::ProjectionCurveGeometry = serde_json::from_value(wire.clone()).unwrap();
-        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
-    }
-
-    #[test]
-    fn orthographic_projection_source_requires_topology_and_component_identity() {
-        for source in [
-            json!({"type": "edge", "section_index": 0}),
-            json!({"type": "edge", "edge_index": 2}),
-            json!({"type": "silhouette", "face_index": 2}),
-            json!({"type": "silhouette", "edge_index": 2, "silhouette_index": 0}),
-        ] {
-            assert!(serde_json::from_value::<ProjectionCurveSource>(source).is_err());
-        }
-    }
-
-    #[test]
-    fn test_angle_comparison() {
-        let a = Angle::from_degrees(90.0);
-        assert!(a < Angle::from_degrees(91.0));
-        assert!(a > Angle::from_degrees(89.0));
-        assert!(a <= Angle::from_degrees(90.0));
-        assert!(a >= Angle::from_degrees(90.0));
-        let b = Angle::from_radians(std::f64::consts::FRAC_PI_4);
-        assert!(b < Angle::from_radians(std::f64::consts::FRAC_PI_2));
-        assert!(b > Angle::from_radians(std::f64::consts::FRAC_PI_8));
-        assert!(b <= Angle::from_radians(std::f64::consts::FRAC_PI_4));
-        assert!(b >= Angle::from_radians(std::f64::consts::FRAC_PI_4));
-        // Mixed units.
-        assert!(a > b);
-        assert!(a >= b);
-        assert!(b < a);
-        assert!(b <= a);
-        let c = Angle::from_radians(std::f64::consts::FRAC_PI_2 * 3.0);
-        assert!(a < c);
-        assert!(a <= c);
-        assert!(c > a);
-        assert!(c >= a);
-    }
-}
-
 /// How a property of an object should be transformed.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, JsonSchema, Builder)]
 #[schemars(rename = "TransformByFor{T}")]
@@ -2782,4 +2701,84 @@ pub struct ProjectedAnnotation {
     pub second_tip: Option<[f64; 2]>,
     /// Text position on the projection plane.
     pub label: [f64; 2],
+}
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn quaternion64_defaults_to_identity() {
+        assert_eq!(
+            Quaternion64::default().0,
+            Point4d {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                w: 1.0,
+            }
+        );
+    }
+
+    #[test]
+    fn circular_arc_winding_defaults_to_counterclockwise() {
+        let wire = json!({"origin": {"x": 0.0, "y": 0.0}, "radius": 5.0,
+            "start_angle": 0.0, "end_angle": std::f64::consts::FRAC_PI_2});
+        let arc: CircularArc2d = serde_json::from_value(wire).unwrap();
+        assert_eq!(arc.winding, Winding::Counterclockwise);
+
+        let built = CircularArc2d::builder()
+            .origin(arc.origin)
+            .radius(arc.radius)
+            .start_angle(arc.start_angle)
+            .end_angle(arc.end_angle)
+            .build();
+        assert_eq!(built.winding, Winding::Counterclockwise);
+        assert_eq!(serde_json::to_value(built).unwrap()["winding"], "counterclockwise");
+    }
+
+    #[test]
+    fn orthographic_projection_non_rational_nurbs_omits_weights() {
+        let wire = json!({"type": "nurbs", "control_points": [{"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 0.0}],
+            "knot_vector": [0.0, 0.0, 1.0, 1.0], "order": 2});
+        let parsed: crate::shared::ProjectionCurveGeometry = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+    }
+
+    #[test]
+    fn orthographic_projection_source_requires_topology_and_component_identity() {
+        for source in [
+            json!({"type": "edge", "section_index": 0}),
+            json!({"type": "edge", "edge_index": 2}),
+            json!({"type": "silhouette", "face_index": 2}),
+            json!({"type": "silhouette", "edge_index": 2, "silhouette_index": 0}),
+        ] {
+            assert!(serde_json::from_value::<ProjectionCurveSource>(source).is_err());
+        }
+    }
+
+    #[test]
+    fn test_angle_comparison() {
+        let a = Angle::from_degrees(90.0);
+        assert!(a < Angle::from_degrees(91.0));
+        assert!(a > Angle::from_degrees(89.0));
+        assert!(a <= Angle::from_degrees(90.0));
+        assert!(a >= Angle::from_degrees(90.0));
+        let b = Angle::from_radians(std::f64::consts::FRAC_PI_4);
+        assert!(b < Angle::from_radians(std::f64::consts::FRAC_PI_2));
+        assert!(b > Angle::from_radians(std::f64::consts::FRAC_PI_8));
+        assert!(b <= Angle::from_radians(std::f64::consts::FRAC_PI_4));
+        assert!(b >= Angle::from_radians(std::f64::consts::FRAC_PI_4));
+        // Mixed units.
+        assert!(a > b);
+        assert!(a >= b);
+        assert!(b < a);
+        assert!(b <= a);
+        let c = Angle::from_radians(std::f64::consts::FRAC_PI_2 * 3.0);
+        assert!(a < c);
+        assert!(a <= c);
+        assert!(c > a);
+        assert!(c >= a);
+    }
 }
