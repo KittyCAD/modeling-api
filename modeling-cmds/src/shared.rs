@@ -2767,3 +2767,19 @@ pub enum WhichEdge {
         edge_id: Uuid,
     },
 }
+
+/// One visible model annotation in the same millimeter frame as projected curves.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema)]
+pub struct ProjectedAnnotation {
+    /// Scene annotation identity for this execution.
+    pub id: Uuid,
+    /// Text from the source annotation, including its displayed precision.
+    pub text: String,
+    /// Feature attachment.
+    pub tip: [f64; 2],
+    /// Second attachment for a linear dimension.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_tip: Option<[f64; 2]>,
+    /// Text position on the projection plane.
+    pub label: [f64; 2],
+}

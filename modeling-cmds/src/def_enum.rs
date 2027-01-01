@@ -1910,6 +1910,10 @@ define_modeling_cmd_enum! {
             #[builder(default)]
             #[serde(default, skip_serializing_if = "super::is_false")]
             pub section: bool,
+            /// Include visible model annotations attached to the projected solid.
+            #[builder(default)]
+            #[serde(default, skip_serializing_if = "super::is_false")]
+            pub include_annotations: bool,
         }
 
         /// Enum containing the variety of image formats snapshots may be exported to.

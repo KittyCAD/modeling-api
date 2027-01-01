@@ -845,6 +845,12 @@ define_ok_modeling_cmd_response_enum! {
             /// Bounded curves in projection-local coordinates, with lengths in millimeters.
             /// Curve ordering is not a persistent identity. An empty list is valid.
             pub curves: Vec<ProjectionCurve>,
+            /// Projected model annotations. Absent when not requested or unsupported.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub annotations: Option<Vec<crate::shared::ProjectedAnnotation>>,
+            /// Cut loops as indices into curves, including holes. Absent for uncut views.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub section_loops: Option<Vec<Vec<u32>>>,
         }
 
         /// The response from the `CurveGetType` command.
@@ -1552,6 +1558,27 @@ mod tests {
                 OkModelingCmdResponse::ComputeOrthographicProjection(_)
             ));
             assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        }
+    }
+}
+
+#[cfg(test)]
+mod drawing_tests {
+    use super::output::ComputeOrthographicProjection;
+    use serde_json::json;
+
+    #[test]
+    fn distinguishes_legacy_and_empty_annotation_results() {
+        for data in [
+            json!({"curves": []}),
+            json!({"curves": [], "annotations": [], "section_loops": []}),
+            json!({"curves": [], "annotations": [{
+                "id": "ff7c9616-5e06-432c-98aa-b7b564675ecc",
+                "text": "TOOL", "tip": [4.0, 0.0], "label": [10.0, 12.0]
+            }]}),
+        ] {
+            let response: ComputeOrthographicProjection = serde_json::from_value(data.clone()).unwrap();
+            assert_eq!(serde_json::to_value(response).unwrap(), data);
         }
     }
 }
